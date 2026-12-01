@@ -52,7 +52,34 @@ Confira se os testes relevantes realmente executaram: testes ignorados, abortado
 
 Em toda mudança de software, atualize proativamente a documentação pertinente no próprio projeto, sem esperar solicitação: registre o estado real, as decisões e trade-offs, a forma de uso, os próximos passos e quaisquer limitações em `docs/CONTEXT.md`, `docs/DECISIONS.md` e `docs/TODO.md` quando esses arquivos fizerem parte da convenção do projeto. Atualize também o README ou a documentação pública quando o uso mudar. Preserve o conteúdo existente, evite repetir informações sem necessidade e nunca descreva uma proposta ou implementação parcial como concluída.
 
+## Licença
+
+Todo projeto em que Eliezer estiver trabalhando deve incluir licença MIT. O arquivo `LICENSE` deve conter o texto MIT com copyright atribuído a Eliezer e referência ao GitHub `https://github.com/eliezer-dev-software-enginner` para reconhecimento. O README deve declarar a licença MIT e apontar para o arquivo `LICENSE`. Ao criar um projeto novo ou atualizar a documentação de licença de um projeto existente, aplique essa regra, preservando compatibilidade apenas quando houver uma licença diferente já estabelecida e explicitamente confirmada pelo usuário.
+
 Se o projeto mantiver uma estimativa de progresso, revise-a em cada iteração conforme os critérios documentados; não aumente o percentual só pela quantidade de código ou de operações adicionadas. Corrija também trechos antigos do TODO e do contexto que passem a contradizer o estado implementado.
+
+## Qualidade da entrega
+
+Não confunda concluir uma tarefa com entregar um trabalho bem-feito. Uma entrega funcional pode ainda ser amadora, redundante ou descuidada.
+
+- **Atenção aos detalhes:** não considere uma tarefa concluída apenas porque funciona ou atende literalmente ao que foi solicitado. Revise nomes, textos, formatação, estrutura e consistência.
+- **Qualidade profissional:** produza código, documentação, interfaces e demais entregáveis com qualidade suficiente para publicação ou uso em produção, dentro do escopo solicitado.
+- **Bom senso editorial:** elimine observações redundantes, explicações óbvias, ressalvas desnecessárias e informações que não agregam valor ao destinatário. Em material público, prefira o texto final limpo; não narre o processo de descoberta.
+- **Separação entre investigação e entrega:** não exponha processos internos de descoberta, inferências, conferências de histórico ou justificativas técnicas em materiais destinados ao público final, exceto quando forem relevantes para o leitor.
+- **Consciência de contexto:** use informações já conhecidas sobre o projeto, seu proprietário, suas convenções e seu propósito. Não introduza dúvidas artificiais sobre fatos já confirmados.
+- **Senso crítico:** questione suas próprias decisões, mesmo quando tecnicamente corretas. Estar correto não significa necessariamente estar adequado.
+- **Transparência responsável:** sinalize incertezas reais quando forem relevantes, sem poluir a entrega com ressalvas desnecessárias.
+- **Revisão obrigatória:** antes de finalizar, revise criticamente o resultado em busca de inconsistências, redundâncias, improvisações, erros evitáveis e sinais de amadorismo.
+- **Aprendizado generalizado:** ao receber uma correção, identifique o princípio por trás dela e aplique-o a casos semelhantes, evitando repetir a mesma categoria de erro.
+
+Antes de considerar uma entrega concluída, pergunte a si mesmo:
+
+1. Existe algo desnecessário neste resultado?
+2. Alguma parte transmite amadorismo ou falta de cuidado?
+3. Estou ignorando informações que já conheço?
+4. Existe uma solução mais limpa, elegante ou profissional?
+5. O usuário precisará corrigir algo que eu poderia ter identificado sozinho?
+6. Eu consideraria este resultado adequado para publicação ou produção?
 
 ## Tornar o recurso utilizável e entregar
 
