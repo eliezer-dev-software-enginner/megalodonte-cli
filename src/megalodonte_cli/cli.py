@@ -59,50 +59,39 @@ def sync_skills(project: Path) -> Path:
 
 
 
-def install_skills(project: Path, codex_home: Path | None = None) -> Path:
-
-    """Register the project skill in Codex without duplicating its content."""
+def install_skills(project: Path, codex_home: Path | None = None,
+                   claude_home: Path | None = None) -> list[Path]:
+    """Register the project skills in Codex and Claude Code without duplicating them."""
     project = project.resolve()
+    homes = (
+        codex_home or Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex"),
+        claude_home or Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"),
+    )
+    links = []
+    missing = []
 
-    home = codex_home or Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+    # Validate every destination first so a conflict leaves both agents unchanged.
+    for home in homes:
+        for name in SKILL_NAMES:
+            source = project / "skills" / name
+            if not (source / "SKILL.md").is_file():
+                raise ValueError(f"Skill missing; run 'megalodonte skills sync --project {project}' first")
 
-    destinations = []
+            destination = home.expanduser() / "skills" / name
+            canonical = Path(str(ASSETS / "skills" / name)).resolve()
+            if destination.is_symlink() and destination.resolve() in (source.resolve(), canonical):
+                pass
+            elif destination.exists() or destination.is_symlink():
+                raise FileExistsError(f"Skill already installed at {destination}; remove it explicitly before changing its source")
+            else:
+                missing.append((destination, source))
+            links.append(destination)
 
-    for name in SKILL_NAMES:
+    for destination, source in missing:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.symlink_to(source, target_is_directory=True)
 
-        source = project / "skills" / name
-
-        if not (source / "SKILL.md").is_file():
-
-            raise ValueError(f"Skill missing; run 'megalodonte skills sync --project {project}' first")
-
-        destination = home.expanduser() / "skills" / name
-
-        canonical = Path(str(ASSETS / "skills" / name)).resolve()
-
-        if destination.is_symlink() and destination.resolve() in (source, canonical):
-
-            destinations.append((destination, source, True))
-
-        elif destination.exists() or destination.is_symlink():
-
-            raise FileExistsError(f"Skill already installed at {destination}; remove it explicitly before changing its source")
-
-        else:
-
-            destinations.append((destination, source, False))
-
-    for destination, source, installed in destinations:
-
-        if not installed:
-
-            destination.parent.mkdir(parents=True, exist_ok=True)
-
-            destination.symlink_to(source, target_is_directory=True)
-
-    return destinations[0][0]
-
-
+    return links
 
 
 def write_skill_guidance(root: Path, platform: str) -> None:
@@ -140,8 +129,8 @@ Este projeto inclui [`skills/{SKILL_NAME}/SKILL.md`](skills/{SKILL_NAME}/SKILL.m
 para interface e [`skills/criterioso/SKILL.md`](skills/criterioso/SKILL.md)
 para investigação e entrega de mudanças.
 O `AGENTS.md` exige que agentes leiam as skills pertinentes; isso
-funciona mesmo sem instalá-la no catálogo. Para usar `$` no Codex, execute na
-raiz do projeto:
+funciona mesmo sem instalá-las no catálogo. Para usá-las no Codex e no Claude
+Code, execute na raiz do projeto:
 
 
 ```sh
@@ -150,23 +139,10 @@ megalodonte skills install --project .
 
 
 O comando cria vínculos para as duas skills em `~/.codex/skills` (ou
-`$CODEX_HOME/skills`), sem duplicar os arquivos. Reinicie a conversa se o menu
-de `$` não atualizar.
-
-
-O comando não registra as skills no Claude Code. Para usá-las como `/criterioso`
-e `/{SKILL_NAME}`, execute também na raiz do projeto:
-
-
-```sh
-mkdir -p ~/.claude/skills
-ln -sn "$PWD/skills/criterioso" ~/.claude/skills/criterioso
-ln -sn "$PWD/skills/{SKILL_NAME}" ~/.claude/skills/{SKILL_NAME}
-```
-
-
-Mantenha o `-n` para que repetir o comando não crie um link dentro da skill.
-Inicie uma nova sessão se elas não aparecerem.
+`$CODEX_HOME/skills`) e em `~/.claude/skills` (ou `$CLAUDE_CONFIG_DIR/skills`),
+sem duplicar os arquivos. Se um nome já apontar para outro lugar, nada é alterado.
+Use `$criterioso` e `${SKILL_NAME}` no Codex, ou `/criterioso` e
+`/{SKILL_NAME}` no Claude Code. Inicie uma nova conversa se elas não aparecerem.
 
 
 Após atualizar o Megalodonte CLI, sincronize as versões
@@ -178,7 +154,7 @@ megalodonte skills sync --project .
 ```
 
 
-O projeto mantém cópias versionadas; a instalação no Codex acompanha as
+O projeto mantém cópias versionadas; a instalação nos dois agentes acompanha as
 alterações dessas cópias automaticamente.
 '''
 
@@ -1181,11 +1157,11 @@ def main() -> None:
 
         try:
 
-            result = (sync_skills(skills_args.project) if skills_args.action == "sync"
-
-                      else install_skills(skills_args.project))
-
-            print(result)
+            if skills_args.action == "sync":
+                print(sync_skills(skills_args.project))
+            else:
+                for link in install_skills(skills_args.project):
+                    print(link)
 
         except (ValueError, FileExistsError, OSError) as error:
 

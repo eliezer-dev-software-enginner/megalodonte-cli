@@ -2,6 +2,7 @@ from pathlib import Path
 import tempfile
 import tomllib
 import unittest
+from unittest.mock import patch
 from megalodonte_cli import cli as MODULE
 
 
@@ -165,8 +166,8 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertIn("skills/megalodonte-native-ui/SKILL.md", (app / "AGENTS.md").read_text())
                 self.assertIn("skills/criterioso/SKILL.md", (app / "AGENTS.md").read_text())
                 self.assertIn("megalodonte skills install --project .", (app / "README.md").read_text())
-                self.assertIn('ln -sn "$PWD/skills/megalodonte-native-ui" ~/.claude/skills/megalodonte-native-ui',
-                              (app / "README.md").read_text())
+                self.assertIn("`$CLAUDE_CONFIG_DIR/skills`", (app / "README.md").read_text())
+                self.assertIn("`$criterioso` e `$megalodonte-native-ui` no Codex", (app / "README.md").read_text())
                 if platform == "desktop":
                     self.assertIn("recuperam posição, tamanho, modo e intenção de foco", (app / "README.md").read_text())
                 skill.write_text("stale")
@@ -178,11 +179,43 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertIn("README principal em inglês", general.read_text())
                 self.assertEqual((app / "AGENTS.md").read_text().count("skills/criterioso/SKILL.md"), 1)
                 codex_home = root / f"codex-{platform}"
-                link = MODULE.install_skills(app, codex_home)
-                self.assertTrue(link.is_symlink())
-                self.assertEqual(link.resolve(), skill.parent.resolve())
-                self.assertEqual((codex_home / "skills/criterioso").resolve(), general.parent.resolve())
-                self.assertEqual(MODULE.install_skills(app, codex_home), link)
+                claude_home = root / f"claude-{platform}"
+                links = MODULE.install_skills(app, codex_home, claude_home)
+                self.assertEqual(links, [home / "skills" / name for home in (codex_home, claude_home)
+                                         for name in MODULE.SKILL_NAMES])
+                for link in links:
+                    self.assertTrue(link.is_symlink())
+                    self.assertEqual(link.resolve(), (app / "skills" / link.name).resolve())
+                self.assertEqual(MODULE.install_skills(app, codex_home, claude_home), links)
+                self.assertFalse((app / "skills/criterioso/criterioso").is_symlink())
+
+    def test_skill_install_uses_environment_homes_and_keeps_canonical_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = MODULE.create("skill-env", "Skill Demo", root)
+            canonical = Path(str(MODULE.ASSETS / "skills/criterioso")).resolve()
+            existing = root / "claude/skills/criterioso"
+            existing.parent.mkdir(parents=True)
+            existing.symlink_to(canonical, target_is_directory=True)
+            with patch.dict("os.environ", {"CODEX_HOME": str(root / "codex"),
+                                           "CLAUDE_CONFIG_DIR": str(root / "claude")}):
+                MODULE.install_skills(app)
+            self.assertEqual(existing.resolve(), canonical)
+            self.assertTrue((root / "codex/skills/criterioso").is_symlink())
+            self.assertTrue((root / "claude/skills/megalodonte-native-ui").is_symlink())
+
+    def test_skill_install_conflict_changes_neither_agent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = MODULE.create("skill-conflict", "Skill Demo", root)
+            for conflicting, other in (("claude", "codex"), ("codex", "claude")):
+                homes = {name: root / f"{conflicting}-conflict" / name for name in ("codex", "claude")}
+                existing = homes[conflicting] / "skills/criterioso"
+                existing.mkdir(parents=True)
+                with self.assertRaises(FileExistsError):
+                    MODULE.install_skills(app, homes["codex"], homes["claude"])
+                self.assertFalse(homes[other].exists())
+                self.assertEqual(list((homes[conflicting] / "skills").iterdir()), [existing])
 
 
 if __name__ == "__main__":

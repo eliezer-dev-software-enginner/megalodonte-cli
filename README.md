@@ -355,25 +355,13 @@ required JavaFX modules.
 
 Every generated desktop, Android or Roku project includes `skills/megalodonte-native-ui/SKILL.md` for interfaces and `skills/criterioso/SKILL.md` for investigation, implementation and validation. `AGENTS.md` explains when to read each skill. Copies are versioned with the project; the CLI bundles the canonical versions, so new projects receive the installed CLI's skills.
 
-To make the skills available in Codex's `$` menu, run from the project root:
+To make the skills available in Codex and Claude Code, run from the project root:
 
 ```sh
 megalodonte skills install --project .
 ```
 
-This creates links in `~/.codex/skills` (or `$CODEX_HOME/skills`) to both project skills. If a name already points elsewhere, the CLI reports the conflict without replacing it. After updating the CLI, refresh an existing project with `megalodonte skills sync --project .`; the links follow the updated files. Synchronization replaces the project copies, so keep project-specific customizations separately. Start a new conversation if the `$` menu does not refresh immediately.
-
-### Use the skills in Claude Code
-
-`megalodonte skills install` registers the skills only in Codex. Claude Code reads personal skills from `~/.claude/skills`, so link them there from the project root:
-
-```sh
-mkdir -p ~/.claude/skills
-ln -sn "$PWD/skills/criterioso" ~/.claude/skills/criterioso
-ln -sn "$PWD/skills/megalodonte-native-ui" ~/.claude/skills/megalodonte-native-ui
-```
-
-Keep the `-n` option: without it, repeating the command follows an existing link and creates another link inside the skill directory. With it, the command reports that the link already exists. Start a new session if the skills are not listed, and invoke them as `/criterioso` or `/megalodonte-native-ui`.
+This creates links to both project skills in `~/.codex/skills` (or `$CODEX_HOME/skills`) and in `~/.claude/skills` (or `$CLAUDE_CONFIG_DIR/skills`), and prints each link. Links to the same project or to the CLI's canonical skills are kept. If a name already points elsewhere in either agent, the CLI reports the conflict and changes nothing. After updating the CLI, refresh an existing project with `megalodonte skills sync --project .`; the links follow the updated files. Synchronization replaces the project copies, so keep project-specific customizations separately. Start a new conversation if the agent does not list the skills immediately.
 
 ### Share one source while maintaining the skills
 
@@ -385,7 +373,9 @@ ln -sn "$PWD/src/megalodonte_cli/assets/skills/criterioso" ~/.codex/skills/crite
 ln -sn "$PWD/src/megalodonte_cli/assets/skills/criterioso" ~/.claude/skills/criterioso
 ```
 
-If `CODEX_HOME` is set, use `$CODEX_HOME/skills` in place of `~/.codex/skills`. Both agents then read the same versioned `SKILL.md`, and edits need no copy or synchronization. Moving or deleting this checkout breaks the links.
+Repeat for `megalodonte-native-ui` if needed. Keep the `-n` option: without it, repeating the command follows an existing link and creates another link inside the skill directory.
+
+If `CODEX_HOME` or `CLAUDE_CONFIG_DIR` is set, use its `skills` directory instead of the default above. Both agents then read the same versioned `SKILL.md`, and edits need no copy or synchronization. Moving or deleting this checkout breaks the links.
 
 ### Check where a skill is installed
 
@@ -398,7 +388,7 @@ Compare the printed paths to see whether both agents use the same file. This che
 
 ### Invoke the skills
 
-In Codex, invoke `$criterioso` for general development or `$megalodonte-native-ui` for UI work. Instructions in `AGENTS.md` also make the appropriate skills applicable without explicit invocation.
+Use `criterioso` for general development and `megalodonte-native-ui` for UI work. Invoke them as `$criterioso` and `$megalodonte-native-ui` in Codex, or `/criterioso` and `/megalodonte-native-ui` in Claude Code. Instructions in `AGENTS.md` also make the appropriate skills applicable without explicit invocation.
 
 Gradle needs a Java 25 toolchain. The wrapper may download Gradle, and the build needs its Megalodonte dependencies from Maven local, Maven Central, or the local workspace builds described below.
 
