@@ -158,6 +158,8 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertIn("ErrorReporter.register", skill.read_text())
                 self.assertIn("megalodonte dev --project .", skill.read_text())
                 self.assertIn("init scripts se propagam aos builds incluídos", skill.read_text())
+                self.assertIn("JAVA_HOME", skill.read_text())
+                self.assertIn("ANDROID_HOME", skill.read_text())
                 self.assertIn("name: criterioso", general.read_text())
                 self.assertIn("README principal em inglês", general.read_text())
                 self.assertIn("skills/megalodonte-native-ui/SKILL.md", (app / "AGENTS.md").read_text())

@@ -85,6 +85,20 @@ pacote obsoleto `tools` e falhar antes de executar o Gradle. Ao corrigir um
 projeto antigo, confira também o template do `megalodonte-cli` para que projetos
 novos não repitam a configuração defeituosa.
 
+Neste workspace, o `megalodonte-android` usa Gradle 8.13, que não inicia com o
+Java 25-ea configurado como padrão da máquina. Execute seus comandos Gradle com
+`JAVA_HOME=/home/eliezer/.jdks/openjdk-21.0.2` e use o SDK já instalado em
+`ANDROID_HOME=/home/eliezer/Android/Sdk`, por exemplo
+`JAVA_HOME=/home/eliezer/.jdks/openjdk-21.0.2
+ANDROID_HOME=/home/eliezer/Android/Sdk ./gradlew test publishToMavenLocal`.
+Use esse ambiente já na primeira tentativa; não rode antes com o Java padrão
+apenas para reproduzir a falha `25-ea` nem peça autorização alegando que a
+leitura do SDK exige acesso externo. Se o sandbox bloquear o lock do cache em
+`~/.gradle`, peça autorização para executar o mesmo comando fora dele: essa
+autorização é causada pelo cache global, não por `ANDROID_HOME`. Isso não amplia
+permissões: publicação local e demais mutações continuam seguindo a autorização
+do trabalho atual.
+
 No Android, `megalodonte.components.Switch` mantém o construtor desktop
 `Switch(String label, State<Boolean>)` e usa um `MaterialSwitch` nativo. Use-o
 para ativar ou desativar imediatamente uma configuração ou recurso; use
