@@ -462,4 +462,4 @@ The repository's GitHub Actions workflow tests the installed command and checks 
 
 ## License
 
-No license file is included in this repository. Usage and redistribution terms need confirmation from the project owner.
+This project is licensed under the [MIT License](LICENSE).
