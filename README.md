@@ -17,6 +17,8 @@ Requires Python 3.11 or later and [pipx](https://pipx.pypa.io/).
 Clone the repository and run from its root:
 
 ```bash
+sudo apt update
+sudo apt install pipx
 pipx install --editable .
 
 pipx ensurepath
