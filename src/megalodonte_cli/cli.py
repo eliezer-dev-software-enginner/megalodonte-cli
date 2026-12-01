@@ -151,7 +151,25 @@ megalodonte skills install --project .
 
 O comando cria vínculos para as duas skills em `~/.codex/skills` (ou
 `$CODEX_HOME/skills`), sem duplicar os arquivos. Reinicie a conversa se o menu
-de `$` não atualizar. Após atualizar o Megalodonte CLI, sincronize as versões
+de `$` não atualizar.
+
+
+O comando não registra as skills no Claude Code. Para usá-las como `/criterioso`
+e `/{SKILL_NAME}`, execute também na raiz do projeto:
+
+
+```sh
+mkdir -p ~/.claude/skills
+ln -sn "$PWD/skills/criterioso" ~/.claude/skills/criterioso
+ln -sn "$PWD/skills/{SKILL_NAME}" ~/.claude/skills/{SKILL_NAME}
+```
+
+
+Mantenha o `-n` para que repetir o comando não crie um link dentro da skill.
+Inicie uma nova sessão se elas não aparecerem.
+
+
+Após atualizar o Megalodonte CLI, sincronize as versões
 mais recentes com:
 
 

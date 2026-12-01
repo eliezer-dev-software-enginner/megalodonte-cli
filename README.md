@@ -363,7 +363,42 @@ megalodonte skills install --project .
 
 This creates links in `~/.codex/skills` (or `$CODEX_HOME/skills`) to both project skills. If a name already points elsewhere, the CLI reports the conflict without replacing it. After updating the CLI, refresh an existing project with `megalodonte skills sync --project .`; the links follow the updated files. Synchronization replaces the project copies, so keep project-specific customizations separately. Start a new conversation if the `$` menu does not refresh immediately.
 
-Invoke `$criterioso` for general development or `$megalodonte-native-ui` for UI work. Instructions in `AGENTS.md` also make the appropriate skills applicable without explicit invocation.
+### Use the skills in Claude Code
+
+`megalodonte skills install` registers the skills only in Codex. Claude Code reads personal skills from `~/.claude/skills`, so link them there from the project root:
+
+```sh
+mkdir -p ~/.claude/skills
+ln -sn "$PWD/skills/criterioso" ~/.claude/skills/criterioso
+ln -sn "$PWD/skills/megalodonte-native-ui" ~/.claude/skills/megalodonte-native-ui
+```
+
+Keep the `-n` option: without it, repeating the command follows an existing link and creates another link inside the skill directory. With it, the command reports that the link already exists. Start a new session if the skills are not listed, and invoke them as `/criterioso` or `/megalodonte-native-ui`.
+
+### Share one source while maintaining the skills
+
+To use the canonical files directly, run from the root of this repository instead of a generated project:
+
+```sh
+mkdir -p ~/.codex/skills ~/.claude/skills
+ln -sn "$PWD/src/megalodonte_cli/assets/skills/criterioso" ~/.codex/skills/criterioso
+ln -sn "$PWD/src/megalodonte_cli/assets/skills/criterioso" ~/.claude/skills/criterioso
+```
+
+If `CODEX_HOME` is set, use `$CODEX_HOME/skills` in place of `~/.codex/skills`. Both agents then read the same versioned `SKILL.md`, and edits need no copy or synchronization. Moving or deleting this checkout breaks the links.
+
+### Check where a skill is installed
+
+```sh
+readlink -f ~/.codex/skills/criterioso/SKILL.md
+readlink -f ~/.claude/skills/criterioso/SKILL.md
+```
+
+Compare the printed paths to see whether both agents use the same file. This checks the links, not whether a running session has loaded the skill.
+
+### Invoke the skills
+
+In Codex, invoke `$criterioso` for general development or `$megalodonte-native-ui` for UI work. Instructions in `AGENTS.md` also make the appropriate skills applicable without explicit invocation.
 
 Gradle needs a Java 25 toolchain. The wrapper may download Gradle, and the build needs its Megalodonte dependencies from Maven local, Maven Central, or the local workspace builds described below.
 
