@@ -69,6 +69,14 @@ Esta skill é compartilhada entre projetos desktop, Android e Roku. A composiç�
 
 Ao evoluir APIs equivalentes entre plataformas, coloque no `megalodonte-core` apenas contratos e comportamento sem dependências nativas. Faça as implementações desktop e Android declararem os mesmos contratos, preservando lifecycle e renderer próprios; métodos `static` de fábrica continuam específicos porque Java não os sobrescreve. Aplique essa fronteira progressivamente a reatividade, componentes, props, router e novos módulos. Artefatos neutros ficam sem sufixo; todo artefato específico deve terminar em `-desktop` ou `-android`, como `megalodonte-components-desktop` e `megalodonte-base-android`.
 
+Quando `MenuBar` estiver disponível em desktop e Android, mantenha a API de
+padding equivalente por meio de `MenuBarPropsContract` no `megalodonte-core` e
+implemente os detalhes em cada plataforma. O conteúdo principal da barra deve
+começar na borda esquerda por padrão, sem inset implícito: no desktop, alinhe o
+primeiro título do menu; no Android, remova também os content insets e a margem
+inicial nativos da `Toolbar`. Recuos deliberados usam `MenuBarProps` com
+`paddingAll` ou os métodos por lado, em vez de números fixos dentro do renderer.
+
 Em Android, listas reativas combinam `ListState` (que é um `ReadableState<List<T>>`) com `Column.items(...)` ou `Row.items(...)` e um mapper que devolve uma instância nova por item; cada mudança recria as views do bloco, sem reconciliação nem preservação de foco. Alterações de `State`/`ListState` devem ocorrer na thread principal: ao retornar de thread de fundo, executor ou callback assíncrono, encaminhe a atualização por `megalodonte.base.UI.runOnUi(...)`, que usa o `Handler` do looper principal e executa na hora quando já está nele. A bridge recusa comandos fora da thread principal. Prefira preencher estados em `onMount()`, quando as assinaturas já estão ativas, e consulte `docs/CLIENT_API.md` do `megalodonte-android` para a API real da plataforma.
 
 Ao adicionar AndroidX ou Material Components a um módulo do framework Android,
