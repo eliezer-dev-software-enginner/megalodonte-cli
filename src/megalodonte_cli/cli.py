@@ -380,9 +380,11 @@ import megalodonte.base.theme.ThemeManager;
 import megalodonte.theme.DefaultTheme;
 
 public final class Main {{
+
     public static final class AppHost extends MegalodonteApplication {{}}
 
     static void main(String[] args) {{
+
         ThemeManager.setTheme(new DefaultTheme());
         MegalodonteApp.appName({quoted_title});
         MegalodonteApp.appIcon("/icon.png");
@@ -400,9 +402,12 @@ import megalodonte.props.ContainerProps;
 import megalodonte.props.TextProps;
 
 public final class HomeScreen implements ScreenComponent {{
+
     @Override public Component render() {{
+
         return new Container(new ContainerProps().paddingAll(28)).children(
-                new Text({quoted_title}, new TextProps().fontSize(28)));
+                new Text({quoted_title}, new TextProps().fontSize(28))
+        );
     }}
 }}''')
 
@@ -728,7 +733,9 @@ import megalodonte.base.theme.ThemeManager;
 import megalodonte.theme.DefaultTheme;
 
 public final class MainActivity extends MegalodonteActivity {{
+
     @Override protected void main() {{
+
         ThemeManager.setTheme(new DefaultTheme());
         MegalodonteApp.run(context -> context.useView(new HomeScreen()));
     }}
@@ -744,9 +751,12 @@ import megalodonte.props.ContainerProps;
 import megalodonte.props.TextProps;
 
 public final class HomeScreen implements ScreenComponent {{
+
     @Override public Component render() {{
+
         return new Container(new ContainerProps().paddingAll(24)).children(
-                new Text({java_title}, new TextProps().fontSize(28)));
+                new Text({java_title}, new TextProps().fontSize(28))
+        );
     }}
 }}''')
 
@@ -953,19 +963,24 @@ import megalodonte.roku.RokuScreen;
 import megalodonte.theme.Theme;
 
 public final class HomeScreen implements RokuScreen {{
+
     @Override public Theme theme() {{
+
         return new Theme("0x142536FF", "0x7CE0D6FF", "0xFFFFFFFF", "0x31566EFF", "0x237E9DFF");
     }}
 
     @Override public RokuScene render() {{
+
         return new RokuScene("home", {java_title},
                 "Use as setas e OK do controle remoto para navegar.",
                 new Text("Feito com Megalodonte", 100, 100, 800, 70),
                 new Button("Sobre o projeto", "about"),
-                new Button("Contador reativo", "counter"));
+                new Button("Contador reativo", "counter")
+        );
     }}
 
     @Override public List<RokuScene> pages() {{
+
         return new Router().route(render())
                 .route(new RokuScene("about", "Criado em Java",
                         "O build Megalodonte gerou esta tela nativa SceneGraph.",
