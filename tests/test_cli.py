@@ -7,6 +7,11 @@ from megalodonte_cli import cli as MODULE
 
 
 class NewApplicationTests(unittest.TestCase):
+    def assert_compact_java(self, source):
+        self.assertNotIn("\n\n\n", source)
+        self.assertNotRegex(source, r"\{\n\n[ \t]+")
+        self.assertNotRegex(source, r";\n\n[ \t]+")
+
     def test_desktop_escapes_backslashes_in_generated_formats(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -27,6 +32,11 @@ class NewApplicationTests(unittest.TestCase):
                     self.assertNotIn("public static void main", main)
                     self.assertIn("MegalodonteApp.run(AppHost.class, args", main)
                     screen = (app / "src/main/java/escaped_native/HomeScreen.java").read_text()
+                    self.assert_compact_java(main)
+                    self.assert_compact_java(screen)
+                    self.assertIn("ThemeManager.setTheme(new DefaultTheme());\n"
+                                  "        MegalodonteApp.appName", main)
+                    self.assertIn("render() {\n        return new Container", screen)
                     self.assertIn(r'" \tPath \\ Demo"', main)
                     self.assertIn(r'" \tPath \\ Demo"', screen)
                 else:
@@ -116,6 +126,14 @@ class NewApplicationTests(unittest.TestCase):
                     self.assertIn('screen.setState("message", "Tudo pronto!")', activity)
                 self.assertEqual((app / "app/src/main/java/megalodonte/app/android_native/HomeScreen.java").exists(),
                                  mode == "native")
+                if mode == "native":
+                    main = (app / "app/src/main/java/megalodonte/app/android_native/MainActivity.java").read_text()
+                    screen = (app / "app/src/main/java/megalodonte/app/android_native/HomeScreen.java").read_text()
+                    self.assert_compact_java(main)
+                    self.assert_compact_java(screen)
+                    self.assertIn("ThemeManager.setTheme(new DefaultTheme());\n"
+                                  "        MegalodonteApp.run", main)
+                    self.assertIn("render() {\n        return new Container", screen)
 
     def test_android_can_target_legacy_tv_box(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -136,6 +154,8 @@ class NewApplicationTests(unittest.TestCase):
             app = MODULE.create("roku-hello", "Roku Hello", root, platform="roku")
             self.assertTrue((app / ".git").is_dir())
             screen = (app / "src/main/java/megalodonte/app/roku_hello/HomeScreen.java").read_text()
+            self.assert_compact_java(screen)
+            self.assertIn("render() {\n        return new RokuScene", screen)
             self.assertIn("RokuScene", screen)
             self.assertIn('new Button("Contador reativo", "counter")', screen)
             self.assertIn('Button.increment("Incrementar")', screen)

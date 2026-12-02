@@ -374,34 +374,23 @@ menu_group = "Office"''')
 
         write(root / f"src/main/java/{package}/Main.java", f'''package {package};
 
-
 import megalodonte.application.MegalodonteApp;
 import megalodonte.application.MegalodonteApplication;
 import megalodonte.base.theme.ThemeManager;
 import megalodonte.theme.DefaultTheme;
 
-
 public final class Main {{
+    public static final class AppHost extends MegalodonteApplication {{}}
 
-public static final class AppHost extends MegalodonteApplication {{}}
-
-
-
-static void main(String[] args) {{
-
-    ThemeManager.setTheme(new DefaultTheme());
-
-    MegalodonteApp.appName({quoted_title});
-
-    MegalodonteApp.appIcon("/icon.png");
-
-    MegalodonteApp.run(AppHost.class, args, context -> context.useView(new HomeScreen()));
-
-}}
+    static void main(String[] args) {{
+        ThemeManager.setTheme(new DefaultTheme());
+        MegalodonteApp.appName({quoted_title});
+        MegalodonteApp.appIcon("/icon.png");
+        MegalodonteApp.run(AppHost.class, args, context -> context.useView(new HomeScreen()));
+    }}
 }}''')
 
         write(root / f"src/main/java/{package}/HomeScreen.java", f'''package {package};
-
 
 import megalodonte.base.components.Component;
 import megalodonte.base.components.ScreenComponent;
@@ -410,16 +399,11 @@ import megalodonte.components.layout_components.Container;
 import megalodonte.props.ContainerProps;
 import megalodonte.props.TextProps;
 
-
 public final class HomeScreen implements ScreenComponent {{
-
-@Override public Component render() {{
-
-    return new Container(new ContainerProps().paddingAll(28)).children(
-
-            new Text({quoted_title}, new TextProps().fontSize(28)));
-
-}}
+    @Override public Component render() {{
+        return new Container(new ContainerProps().paddingAll(28)).children(
+                new Text({quoted_title}, new TextProps().fontSize(28)));
+    }}
 }}''')
 
         icon_help = '''No Linux, o ícone no dock pode depender do `WM_CLASS` da janela e da entrada `.desktop`, além do PNG da janela. Este projeto nativo já configura `MegalodonteApp.appName(...)`, `MegalodonteApp.appIcon("/icon.png")` e um `AppHost` exclusivo em `Main.java`. Substitua `src/main/resources/icon.png` pelo ícone desejado e mantenha o mesmo caminho em `packaging.toml`. Ao atualizar o ícone ou o host, reconstrua e reinicie a aplicação; para uma versão instalada, reconstrua e reinstale o pacote.
@@ -738,26 +722,19 @@ tasks.named("check") {{ dependsOn(verifyAndroidDependencies) }}''')
 
         write(java / "MainActivity.java", f'''package {package};
 
-
 import megalodonte.android.bridge.MegalodonteActivity;
 import megalodonte.application.MegalodonteApp;
 import megalodonte.base.theme.ThemeManager;
 import megalodonte.theme.DefaultTheme;
 
-
 public final class MainActivity extends MegalodonteActivity {{
-
-@Override protected void main() {{
-
-    ThemeManager.setTheme(new DefaultTheme());
-
-    MegalodonteApp.run(context -> context.useView(new HomeScreen()));
-
-}}
+    @Override protected void main() {{
+        ThemeManager.setTheme(new DefaultTheme());
+        MegalodonteApp.run(context -> context.useView(new HomeScreen()));
+    }}
 }}''')
 
         write(java / "HomeScreen.java", f'''package {package};
-
 
 import megalodonte.base.components.Component;
 import megalodonte.base.components.ScreenComponent;
@@ -766,16 +743,11 @@ import megalodonte.components.layout_components.Container;
 import megalodonte.props.ContainerProps;
 import megalodonte.props.TextProps;
 
-
 public final class HomeScreen implements ScreenComponent {{
-
-@Override public Component render() {{
-
-    return new Container(new ContainerProps().paddingAll(24)).children(
-
-            new Text({java_title}, new TextProps().fontSize(28)));
-
-}}
+    @Override public Component render() {{
+        return new Container(new ContainerProps().paddingAll(24)).children(
+                new Text({java_title}, new TextProps().fontSize(28)));
+    }}
 }}''')
 
         for item in ("gradlew", "gradlew.bat"):
@@ -971,61 +943,37 @@ tasks.register<JavaExec>("packageRoku") {{
 
         write(root / f"src/main/java/{package_path}/HomeScreen.java", f'''package {package};
 
-
-import megalodonte.roku.RokuScene;
-import megalodonte.roku.RokuScreen;
+import java.util.List;
+import megalodonte.application.Router;
 import megalodonte.components.Button;
 import megalodonte.components.Counter;
 import megalodonte.components.Text;
+import megalodonte.roku.RokuScene;
+import megalodonte.roku.RokuScreen;
 import megalodonte.theme.Theme;
-import megalodonte.application.Router;
-import java.util.List;
-
 
 public final class HomeScreen implements RokuScreen {{
-
     @Override public Theme theme() {{
-
         return new Theme("0x142536FF", "0x7CE0D6FF", "0xFFFFFFFF", "0x31566EFF", "0x237E9DFF");
-
     }}
-
-
 
     @Override public RokuScene render() {{
-
         return new RokuScene("home", {java_title},
-
                 "Use as setas e OK do controle remoto para navegar.",
-
                 new Text("Feito com Megalodonte", 100, 100, 800, 70),
-
                 new Button("Sobre o projeto", "about"),
-
                 new Button("Contador reativo", "counter"));
-
     }}
 
-
-
     @Override public List<RokuScene> pages() {{
-
         return new Router().route(render())
-
                 .route(new RokuScene("about", "Criado em Java",
-
                         "O build Megalodonte gerou esta tela nativa SceneGraph.",
-
                         new Button("Voltar ao início", "home")))
-
                 .route(new RokuScene("counter", "Estado na Roku",
-
                         "Pressione OK para mudar o valor sem reiniciar o aplicativo.",
-
                         new Counter("Cliques", 0), Button.increment("Incrementar"),
-
                         new Button("Voltar ao início", "home"))).pages();
-
     }}
 }}''')
 
