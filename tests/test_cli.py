@@ -42,6 +42,7 @@ class NewApplicationTests(unittest.TestCase):
                     self.assertIn("HomeScreen implements ScreenComponent {\n\n"
                                   "    @Override public Component render() {\n\n"
                                   "        return new Container", screen)
+                    self.assertIn("new ContainerProps().paddingAll(28).fillWidth()", screen)
                     self.assertIn("new Text(\" \\tPath \\\\ Demo\", new TextProps().fontSize(28))\n"
                                   "        );", screen)
                     self.assertNotIn("));", screen)
@@ -147,6 +148,7 @@ class NewApplicationTests(unittest.TestCase):
                     self.assertIn("HomeScreen implements ScreenComponent {\n\n"
                                   "    @Override public Component render() {\n\n"
                                   "        return new Container", screen)
+                    self.assertIn("new ContainerProps().paddingAll(24).fillWidth()", screen)
                     self.assertIn("new Text(\"Android native\", new TextProps().fontSize(28))\n"
                                   "        );", screen)
                     self.assertNotIn("));", screen)

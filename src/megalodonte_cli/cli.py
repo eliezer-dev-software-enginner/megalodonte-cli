@@ -405,7 +405,7 @@ public final class HomeScreen implements ScreenComponent {{
 
     @Override public Component render() {{
 
-        return new Container(new ContainerProps().paddingAll(28)).children(
+        return new Container(new ContainerProps().paddingAll(28).fillWidth()).children(
                 new Text({quoted_title}, new TextProps().fontSize(28))
         );
     }}
@@ -754,7 +754,7 @@ public final class HomeScreen implements ScreenComponent {{
 
     @Override public Component render() {{
 
-        return new Container(new ContainerProps().paddingAll(24)).children(
+        return new Container(new ContainerProps().paddingAll(24).fillWidth()).children(
                 new Text({java_title}, new TextProps().fontSize(28))
         );
     }}
