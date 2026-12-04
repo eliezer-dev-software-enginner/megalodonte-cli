@@ -15,12 +15,16 @@ The first release order is:
 
 1. `megalodonte-core`;
 2. `megalodonte-theme` and `megalodonte-base`;
-3. `megalodonte-components`;
-4. `megalodonte-android` and `megalodonte-roku`.
+3. `megalodonte-components`, `megalodonte-reactivity`, and
+   `megalodonte-router`;
+4. `megalodonte-reactivity-portable`;
+5. `megalodonte-android` and `megalodonte-roku`.
 
 Before tagging `megalodonte-android`, update the independent checkout tags in
 its `jitpack.yml` when core, theme, or reactivity changes. Before releasing a
 desktop library, update any JitPack dependency declared in its Gradle build.
+Before tagging `megalodonte-reactivity-portable`, update the independently
+pinned reactivity tag in its `jitpack.yml`.
 After every release, update the corresponding CLI entry and generate a small
 consumer project to resolve the complete runtime classpath.
 

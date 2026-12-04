@@ -20,6 +20,8 @@ from xml.sax.saxutils import escape
 
 ASSETS = files("megalodonte_cli").joinpath("assets")
 JITPACK_OWNER = "eliezer-dev-software-enginner"
+# Each value is an immutable Git tag from that library's own repository.
+# Update only the released library after its tag builds successfully on JitPack.
 JITPACK_VERSIONS = {
     "megalodonte-base": "0.0.0",
     "megalodonte-base-android": "0.0.0",
