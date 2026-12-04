@@ -19,6 +19,24 @@ from xml.sax.saxutils import escape
 
 
 ASSETS = files("megalodonte_cli").joinpath("assets")
+JITPACK_OWNER = "eliezer-dev-software-enginner"
+JITPACK_VERSIONS = {
+    "megalodonte-base": "0.0.0",
+    "megalodonte-base-android": "0.0.0",
+    "megalodonte-bridge-android": "0.0.0",
+    "megalodonte-components": "0.0.0",
+    "megalodonte-core": "0.0.0",
+    "megalodonte-roku": "0.0.0",
+    "megalodonte-theme": "0.0.0",
+}
+LOCAL_VERSIONS = {
+    "megalodonte-base-android": "1.0.0-beta",
+    "megalodonte-base-desktop": "1.0.0-beta",
+    "megalodonte-bridge-android": "1.0.0-beta",
+    "megalodonte-components-desktop": "1.0.0-beta",
+    "megalodonte-roku": "0.1.0",
+    "megalodonte-theme": "1.0.0-beta",
+}
 SKILL_NAME = "megalodonte-native-ui"
 SKILL_NAMES = (SKILL_NAME, "criterioso")
 ANDROID_GRADLE_PLUGIN_VERSION = "8.12.0"
@@ -222,7 +240,8 @@ def write(path: Path, content: str) -> None:
 
 
 def create(name: str, display_name: str, output_root: Path,
-           workspace: Path | None = None, platform: str = "desktop", min_sdk: int = 35) -> Path:
+           workspace: Path | None = None, platform: str = "desktop", min_sdk: int = 35,
+           maven_local: bool = False) -> Path:
 
     if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", name):
 
@@ -247,7 +266,7 @@ def create(name: str, display_name: str, output_root: Path,
 
             raise ValueError("Android min SDK must be between 25 and 35")
 
-        return create_android(name, display_name, output_root, workspace, min_sdk)
+        return create_android(name, display_name, output_root, workspace, min_sdk, maven_local)
 
     if min_sdk != 35:
 
@@ -255,7 +274,7 @@ def create(name: str, display_name: str, output_root: Path,
 
     if platform == "roku":
 
-        return create_roku(name, display_name, output_root, workspace)
+        return create_roku(name, display_name, output_root, workspace, maven_local)
 
     destination = output_root / name
 
@@ -268,34 +287,27 @@ def create(name: str, display_name: str, output_root: Path,
 
     main_class = f"{package}.Main"
 
-    dependency = "megalodonte-components-desktop:1.0.0-beta"
-
-    composite = "libraries/megalodonte-components-desktop"
-
-    local_build = (workspace / "framework" / composite) if workspace else None
-
-    local_build = local_build if local_build and local_build.is_dir() else None
+    if maven_local:
+        repositories = "mavenLocal(); mavenCentral()"
+        dependency_note = ("As bibliotecas Megalodonte são resolvidas do Maven Local. "
+                           "Publique os artefatos do ecossistema antes do primeiro build.")
+        dependencies = f'''implementation("megalodonte:megalodonte-components-desktop:{LOCAL_VERSIONS["megalodonte-components-desktop"]}")
+    implementation("megalodonte:megalodonte-base-desktop:{LOCAL_VERSIONS["megalodonte-base-desktop"]}")
+    implementation("megalodonte:megalodonte-theme:{LOCAL_VERSIONS["megalodonte-theme"]}")'''
+    else:
+        repositories = 'mavenCentral(); maven { url = uri("https://jitpack.io") }'
+        dependency_note = ("As bibliotecas Megalodonte são resolvidas do JitPack em versões "
+                           "fixadas por biblioteca; não é necessário publicá-las no Maven Local.")
+        dependencies = f'''implementation("com.github.{JITPACK_OWNER}:megalodonte-components:{JITPACK_VERSIONS["megalodonte-components"]}") {{ exclude(group = "megalodonte") }}
+    implementation("com.github.{JITPACK_OWNER}:megalodonte-base:{JITPACK_VERSIONS["megalodonte-base"]}") {{ exclude(group = "megalodonte") }}
+    implementation("com.github.{JITPACK_OWNER}:megalodonte-theme:{JITPACK_VERSIONS["megalodonte-theme"]}") {{ exclude(group = "megalodonte") }}
+    implementation("com.github.{JITPACK_OWNER}:megalodonte-core:{JITPACK_VERSIONS["megalodonte-core"]}")'''
 
     with tempfile.TemporaryDirectory(prefix="megalodonte-new-", dir=output_root) as temporary:
 
         root = Path(temporary)
 
-        include = ""
-
-        if local_build:
-
-            relative = Path(os.path.relpath(local_build, destination)).as_posix()
-
-            include = f'    includeBuild("{relative}")'
-
-            theme = Path(os.path.relpath(workspace / "framework/libraries/megalodonte-theme", destination)).as_posix()
-
-            include += f'\n    includeBuild("{theme}")'
-
-        write(root / "settings.gradle.kts", f'''rootProject.name = "{name}"
-if (providers.gradleProperty("useLocalSources").orNull != "false") {{
-{include}
-}}''')
+        write(root / "settings.gradle.kts", f'rootProject.name = "{name}"')
 
         write(root / "build.gradle.kts", f'''plugins {{
 
@@ -305,16 +317,12 @@ if (providers.gradleProperty("useLocalSources").orNull != "false") {{
 }}
 group = "megalodonte"
 version = providers.gradleProperty("appVersion").get()
-repositories {{ mavenLocal(); mavenCentral() }}
+repositories {{ {repositories} }}
 java {{ toolchain {{ languageVersion.set(JavaLanguageVersion.of(25)) }} }}
 javafx {{ version = "25.0.1"; modules("javafx.controls", "javafx.graphics") }}
 dependencies {{
 
-    implementation("megalodonte:{dependency}")
-
-    implementation("megalodonte:megalodonte-base-desktop:1.0.0-beta")
-
-    implementation("megalodonte:megalodonte-theme:1.0.0-beta")
+    {dependencies}
 
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
 
@@ -478,6 +486,8 @@ Aplicação desktop Megalodonte com interface nativa. Este projeto inicial mostr
 
 Requer JDK 25 e ambiente gráfico. Na raiz do repositório:
 
+{dependency_note}
+
 
 ```sh
 ./gradlew test
@@ -582,7 +592,7 @@ A tela inicial está em `src/main/`.{SKILL_README}''')
 
 
 def create_android(name: str, display_name: str, output_root: Path,
-           workspace: Path | None, min_sdk: int) -> Path:
+           workspace: Path | None, min_sdk: int, maven_local: bool) -> Path:
 
     """Generate an Android client against the framework's Android bridge sources."""
 
@@ -601,29 +611,31 @@ def create_android(name: str, display_name: str, output_root: Path,
 
     xml_title = escape(display_name, {'"': '&quot;'})
 
-    framework = workspace / "framework/megalodonte-android" if workspace else None
-
-    relative_framework = (Path(os.path.relpath(framework, destination)).as_posix()
-
-                          if framework and framework.is_dir() else "framework/megalodonte-android")
+    if maven_local:
+        repositories = "google(); mavenLocal(); mavenCentral()"
+        dependency_note = ("This project resolves Megalodonte libraries from Maven Local. "
+                           "Publish the ecosystem artifacts before the first build.")
+        dependencies = f'''implementation("megalodonte:megalodonte-base-android:{LOCAL_VERSIONS["megalodonte-base-android"]}")
+    implementation("megalodonte:megalodonte-bridge-android:{LOCAL_VERSIONS["megalodonte-bridge-android"]}")
+    implementation("megalodonte:megalodonte-theme:{LOCAL_VERSIONS["megalodonte-theme"]}")'''
+    else:
+        repositories = 'google(); mavenCentral(); maven { url = uri("https://jitpack.io") }'
+        dependency_note = ("This project resolves Megalodonte libraries from JitPack at "
+                           "versions pinned per library; no local publication is required.")
+        android_group = f"com.github.{JITPACK_OWNER}.megalodonte-android"
+        dependencies = f'''implementation("{android_group}:megalodonte-base-android:{JITPACK_VERSIONS["megalodonte-base-android"]}") {{ exclude(group = "megalodonte") }}
+    implementation("{android_group}:megalodonte-bridge-android:{JITPACK_VERSIONS["megalodonte-bridge-android"]}") {{ exclude(group = "megalodonte") }}
+    implementation("com.github.{JITPACK_OWNER}:megalodonte-theme:{JITPACK_VERSIONS["megalodonte-theme"]}") {{ exclude(group = "megalodonte") }}
+    implementation("com.github.{JITPACK_OWNER}:megalodonte-core:{JITPACK_VERSIONS["megalodonte-core"]}")'''
 
     with tempfile.TemporaryDirectory(prefix="megalodonte-new-", dir=output_root) as temporary:
 
         root = Path(temporary)
 
         write(root / "settings.gradle.kts", f'''pluginManagement {{ repositories {{ google(); mavenCentral(); gradlePluginPortal() }} }}
-dependencyResolutionManagement {{ repositories {{ google(); mavenCentral() }} }}
+dependencyResolutionManagement {{ repositories {{ {repositories} }} }}
 rootProject.name = "{name}"
-include(":app", ":megalodonte-base-android", ":megalodonte-bridge-android")
-val framework = file(System.getenv("MEGALODONTE_ANDROID_HOME") ?: "{relative_framework}")
-require(framework.resolve("android-bridge/build.gradle.kts").isFile) {{
-
-    "Set MEGALODONTE_ANDROID_HOME to a checkout of megalodonte-android"
-}}
-project(":megalodonte-base-android").projectDir = framework.resolve("base-android")
-project(":megalodonte-bridge-android").projectDir = framework.resolve("android-bridge")
-includeBuild(framework.resolve("../libraries/megalodonte-core"))
-includeBuild(framework.resolve("../libraries/megalodonte-theme"))''')
+include(":app")''')
 
         write(root / "build.gradle.kts", f'''plugins {{
 
@@ -665,11 +677,7 @@ android {{
 }}
 dependencies {{
 
-    implementation(project(":megalodonte-base-android"))
-
-    implementation(project(":megalodonte-bridge-android"))
-
-    implementation("megalodonte:megalodonte-theme:1.0.0-beta")
+    {dependencies}
 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }}
@@ -787,10 +795,9 @@ returns from background threads.
 
 Install JDK 17 and Android SDK Platform 35. Android projects use AGP
 {ANDROID_GRADLE_PLUGIN_VERSION} with Gradle {ANDROID_GRADLE_VERSION}; configure
-Android Studio's Gradle JDK as 17. Clone `megalodonte-android`,
-`megalodonte-core`, `megalodonte-theme`, and `megalodonte-reactivity`
-under this project's `framework/` directory, or set
-`MEGALODONTE_ANDROID_HOME` to the Android framework checkout. Then run:
+Android Studio's Gradle JDK as 17. Then run:
+
+{dependency_note}
 
 
 ```sh
@@ -819,45 +826,9 @@ jobs:
 
     runs-on: ubuntu-latest
 
-    env:
-
-      MEGALODONTE_ANDROID_HOME: framework/megalodonte-android
-
     steps:
 
       - uses: actions/checkout@v4
-
-      - uses: actions/checkout@v4
-
-        with:
-
-          repository: eliezer-dev-software-enginner/megalodonte-android
-
-          path: framework/megalodonte-android
-
-      - uses: actions/checkout@v4
-
-        with:
-
-          repository: eliezer-dev-software-enginner/megalodonte-core
-
-          path: framework/libraries/megalodonte-core
-
-      - uses: actions/checkout@v4
-
-        with:
-
-          repository: eliezer-dev-software-enginner/megalodonte-theme
-
-          path: framework/libraries/megalodonte-theme
-
-      - uses: actions/checkout@v4
-
-        with:
-
-          repository: eliezer-dev-software-enginner/megalodonte-reactivity
-
-          path: framework/libraries/megalodonte-reactivity-desktop
 
       - uses: actions/setup-java@v4
 
@@ -897,7 +868,7 @@ jobs:
 
 
 def create_roku(name: str, display_name: str, output_root: Path,
-           workspace: Path | None) -> Path:
+           workspace: Path | None, maven_local: bool) -> Path:
 
     """Generate a Java-authored SceneGraph app and a sideloadable ZIP build."""
 
@@ -914,30 +885,30 @@ def create_roku(name: str, display_name: str, output_root: Path,
 
     java_title = json.dumps(display_name, ensure_ascii=False)
 
-    framework = workspace / "framework/megalodonte-roku" if workspace else None
-
-    relative_framework = (Path(os.path.relpath(framework, destination)).as_posix()
-
-                          if framework and framework.is_dir() else "framework/megalodonte-roku")
+    if maven_local:
+        repositories = "mavenLocal(); mavenCentral()"
+        dependency_note = ("Requer que `megalodonte-roku` tenha sido publicado no Maven "
+                           "Local antes do primeiro build.")
+        dependency = f"megalodonte:megalodonte-roku:{LOCAL_VERSIONS['megalodonte-roku']}"
+    else:
+        repositories = 'mavenCentral(); maven { url = uri("https://jitpack.io") }'
+        roku_version = JITPACK_VERSIONS["megalodonte-roku"]
+        dependency_note = (f"A biblioteca `megalodonte-roku` é resolvida do JitPack na "
+                           f"versão `{roku_version}`; não é necessário cloná-la.")
+        dependency = f"com.github.{JITPACK_OWNER}:megalodonte-roku:{roku_version}"
 
     with tempfile.TemporaryDirectory(prefix="megalodonte-new-", dir=output_root) as temporary:
 
         root = Path(temporary)
 
-        write(root / "settings.gradle.kts", f'''rootProject.name = "{name}"
-val roku = file(System.getenv("MEGALODONTE_ROKU_HOME") ?: "{relative_framework}")
-require(roku.resolve("build.gradle.kts").isFile) {{
-
-    "Set MEGALODONTE_ROKU_HOME to a checkout of megalodonte-roku"
-}}
-includeBuild(roku)''')
+        write(root / "settings.gradle.kts", f'rootProject.name = "{name}"')
 
         write(root / "build.gradle.kts", f'''plugins {{ java }}
 group = "megalodonte.app"
 version = "0.1.0"
-repositories {{ mavenCentral() }}
+repositories {{ {repositories} }}
 java {{ toolchain {{ languageVersion.set(JavaLanguageVersion.of(25)) }} }}
-dependencies {{ implementation("megalodonte:megalodonte-roku:0.1.0") }}
+dependencies {{ implementation("{dependency}") }}
 tasks.register<JavaExec>("packageRoku") {{
 
     group = "distribution"
@@ -1015,8 +986,7 @@ It has Home, About, and Counter routes. Up/Down selects a button, OK activates
 it, and Back returns to the previous page. The counter label updates at runtime.
 
 
-Requires JDK 25 and a checkout of `megalodonte-roku`. In the Megalodonte workspace,
-the CLI wires its path automatically. Else set `MEGALODONTE_ROKU_HOME` to that checkout.
+Requires JDK 25. {dependency_note}
 
 
 ```sh
@@ -1053,14 +1023,6 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - uses: actions/checkout@v4
-
-        with:
-
-          repository: eliezer-dev-software-enginner/megalodonte-roku
-
-          path: framework/megalodonte-roku
-
       - uses: actions/setup-java@v4
 
         with:
@@ -1070,10 +1032,6 @@ jobs:
           java-version: '25'
 
       - run: ./gradlew packageRoku
-
-        env:
-
-          MEGALODONTE_ROKU_HOME: framework/megalodonte-roku
 
       - uses: actions/upload-artifact@v4
 
@@ -1145,7 +1103,10 @@ def main() -> None:
 
     parser.add_argument("--output-root", type=Path, default=Path.cwd())
 
-    parser.add_argument("--workspace", type=Path, help="Megalodonte workspace root for local source builds")
+    parser.add_argument("--workspace", type=Path, help="Megalodonte workspace root for project registration")
+
+    parser.add_argument("--mavenLocal", dest="maven_local", action="store_true",
+                        help="Resolve Megalodonte libraries previously published to Maven Local")
 
     args = parser.parse_args()
 
@@ -1153,7 +1114,8 @@ def main() -> None:
 
         print(create(args.name, args.display_name or args.name,
 
-                     args.output_root, args.workspace, args.platform, args.min_sdk))
+                     args.output_root, args.workspace, args.platform, args.min_sdk,
+                     args.maven_local))
 
     except (ValueError, FileExistsError, subprocess.CalledProcessError) as error:
 

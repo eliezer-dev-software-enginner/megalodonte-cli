@@ -1,0 +1,29 @@
+# JitPack releases
+
+Megalodonte libraries are released independently with numeric tags such as
+`0.0.0`, `0.0.1`, ..., `0.0.9`, then `0.1.0`. Creating and pushing a tag in a
+library repository is the publication action; JitPack builds that immutable
+revision on first request. Do not reuse a released tag.
+
+The CLI pins each generated dependency separately in `JITPACK_VERSIONS` in
+`src/megalodonte_cli/cli.py`. A library release changes only its own entry.
+Android base and bridge are separate entries even though both artifacts are
+built from tags in the `megalodonte-android` repository, so a generated project
+may deliberately consume them from different repository revisions.
+
+The first release order is:
+
+1. `megalodonte-core`;
+2. `megalodonte-theme` and `megalodonte-base`;
+3. `megalodonte-components`;
+4. `megalodonte-android` and `megalodonte-roku`.
+
+Before tagging `megalodonte-android`, update the independent checkout tags in
+its `jitpack.yml` when core, theme, or reactivity changes. Before releasing a
+desktop library, update any JitPack dependency declared in its Gradle build.
+After every release, update the corresponding CLI entry and generate a small
+consumer project to resolve the complete runtime classpath.
+
+`--mavenLocal` is intentionally separate. It uses `LOCAL_VERSIONS`, preserves
+the existing `megalodonte:*` coordinates, and never changes because a JitPack
+tag was created.

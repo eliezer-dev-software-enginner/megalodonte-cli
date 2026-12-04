@@ -55,7 +55,7 @@ class NewApplicationTests(unittest.TestCase):
     def test_desktop_includes_build_packaging_and_actions(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for mode, dependency in (("native", "megalodonte-base-desktop"),):
+            for mode, dependency in (("native", "megalodonte-base"),):
                 app = MODULE.create(f"sample-{mode}", f"Sample {mode}", root)
                 self.assertTrue((app / ".git").is_dir())
                 self.assertTrue((app / "packaging.toml").is_file())
@@ -95,6 +95,10 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertNotIn("/home/", readme)
                 self.assertIn("package-javafx.yml@main", (app / ".github/workflows/package.yml").read_text())
                 self.assertIn(dependency, (app / "build.gradle.kts").read_text())
+                build = (app / "build.gradle.kts").read_text()
+                self.assertIn('maven { url = uri("https://jitpack.io") }', build)
+                self.assertIn("com.github.eliezer-dev-software-enginner:megalodonte-components:0.0.0", build)
+                self.assertNotIn("mavenLocal()", build)
                 self.assertEqual((app / "src/main/resources/views/home.view.jsonc").exists(), mode == "jsonc")
             with self.assertRaises(FileExistsError):
                 MODULE.create("sample-native", "Duplicate", root)
@@ -108,18 +112,19 @@ class NewApplicationTests(unittest.TestCase):
                 root_build = (app / "build.gradle.kts").read_text()
                 build = (app / "app/build.gradle.kts").read_text()
                 wrapper = (app / "gradle/wrapper/gradle-wrapper.properties").read_text()
-                self.assertIn('include(":app", ":megalodonte-base-android", ":megalodonte-bridge-android")', settings)
-                self.assertIn('framework.resolve("base-android")', settings)
+                self.assertIn('include(":app")', settings)
+                self.assertNotIn('framework.resolve("base-android")', settings)
                 self.assertNotIn("megalodonte-reactivity-portable", settings)
                 self.assertIn('version "8.12.0"', root_build)
                 self.assertIn("gradle-8.13-bin.zip", wrapper)
                 self.assertIn('id("com.android.application")', build)
-                self.assertIn('implementation(project(":megalodonte-base-android"))', build)
+                self.assertIn("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-base-android:0.0.0", build)
+                self.assertIn('maven { url = uri("https://jitpack.io") }', settings)
                 self.assertIn("android.useAndroidX=true", (app / "gradle.properties").read_text())
                 self.assertNotIn('implementation("org.openjfx', build)
                 self.assertFalse((app / "packaging.toml").exists())
                 workflow = (app / ".github/workflows/android.yml").read_text()
-                self.assertIn("MEGALODONTE_ANDROID_HOME: framework/megalodonte-android", workflow)
+                self.assertNotIn("MEGALODONTE_ANDROID_HOME", workflow)
                 self.assertTrue((app / ".git").is_dir())
                 self.assertEqual((app / "app/src/main/assets/views/home.view.jsonc").exists(), mode == "jsonc")
                 self.assertEqual((app / "app/src/main/res/drawable/ic_megalodonte.png").read_bytes(),
@@ -180,12 +185,39 @@ class NewApplicationTests(unittest.TestCase):
             self.assertIn('Button.increment("Incrementar")', screen)
             self.assertIn('new Counter("Cliques", 0)', screen)
             self.assertIn("packageRoku", (app / "build.gradle.kts").read_text())
-            self.assertIn("megalodonte-roku", (app / ".github/workflows/roku.yml").read_text())
+            self.assertIn("com.github.eliezer-dev-software-enginner:megalodonte-roku:0.0.0",
+                          (app / "build.gradle.kts").read_text())
+            self.assertNotIn("MEGALODONTE_ROKU_HOME", (app / ".github/workflows/roku.yml").read_text())
+            self.assertNotIn("repository: eliezer-dev-software-enginner/megalodonte-roku",
+                             (app / ".github/workflows/roku.yml").read_text())
             self.assertEqual((app / "src/main/resources/icon.png").read_bytes(),
                              (MODULE.ASSETS / "starter-icon.png").read_bytes())
             self.assertIn("docs/images/megalodonte-logo.png", (app / "README.md").read_text())
             with self.assertRaises(ValueError):
                 MODULE.create("roku-old-mode", "Unsupported", root, platform="roku", min_sdk=25)
+
+    def test_maven_local_is_explicit_for_every_platform(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            desktop = MODULE.create("local-desktop", "Local Desktop", root, maven_local=True)
+            android = MODULE.create("local-android", "Local Android", root,
+                                    platform="android", maven_local=True)
+            roku = MODULE.create("local-roku", "Local Roku", root,
+                                 platform="roku", maven_local=True)
+
+            desktop_build = (desktop / "build.gradle.kts").read_text()
+            android_settings = (android / "settings.gradle.kts").read_text()
+            android_build = (android / "app/build.gradle.kts").read_text()
+            roku_build = (roku / "build.gradle.kts").read_text()
+            self.assertIn("mavenLocal()", desktop_build)
+            self.assertIn("megalodonte:megalodonte-components-desktop:1.0.0-beta", desktop_build)
+            self.assertIn("mavenLocal()", android_settings)
+            self.assertIn("megalodonte:megalodonte-base-android:1.0.0-beta", android_build)
+            self.assertIn("mavenLocal()", roku_build)
+            self.assertIn("megalodonte:megalodonte-roku:0.1.0", roku_build)
+            for project in (desktop, android, roku):
+                self.assertNotIn("https://jitpack.io", "\n".join(
+                    path.read_text() for path in project.rglob("*.gradle.kts")))
 
     def test_projects_bundle_skill_and_support_sync_and_install(self):
         with tempfile.TemporaryDirectory() as directory:
