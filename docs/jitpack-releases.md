@@ -19,12 +19,18 @@ The first release order is:
    `megalodonte-router`;
 4. `megalodonte-reactivity-portable`;
 5. `megalodonte-android` and `megalodonte-roku`.
+6. `pack-utilities`;
+7. `disgust-components` after every Megalodonte and Pack Utilities version it
+   declares has built successfully.
 
 Before tagging `megalodonte-android`, update the independent checkout tags in
 its `jitpack.yml` when core, theme, or reactivity changes. Before releasing a
 desktop library, update any JitPack dependency declared in its Gradle build.
 Before tagging `megalodonte-reactivity-portable`, update the independently
 pinned reactivity tag in its `jitpack.yml`.
+`pack-utilities` publishes `pack-utilities` and `pack-formatters` from one tag.
+`disgust-components` publishes desktop components, icons, and Android modules
+from one tag, while each consumer may pin a different repository tag per module.
 After every release, update the corresponding CLI entry and generate a small
 consumer project to resolve the complete runtime classpath.
 
