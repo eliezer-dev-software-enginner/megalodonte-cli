@@ -96,6 +96,22 @@ O commit automático não autoriza `push`, publicação, release ou deploy. Exec
 essas ações somente quando já estiverem autorizadas e respeite as regras locais
 de horário, branch e aprovação.
 
+### Branch `dev`: o usuário integra na `main`
+
+Em qualquer projeto, o trabalho vai para a branch `dev`; só o usuário integra a
+`dev` na `main` (ou na branch principal do projeto) e publica a partir dela.
+
+- Antes de commitar, confira `git branch --show-current`. Se estiver na `main`,
+  passe para a `dev` (`git switch dev`, ou `git switch -c dev` a partir da `main`
+  quando ela não existir) e commite lá. Se a `dev` existir no remoto, atualize a
+  local a partir dele antes, sem reescrever histórico.
+- O push, quando permitido pelas regras de horário e autorização, é sempre
+  `git push origin dev` (na primeira vez, `git push -u origin dev`). Nunca faça
+  push, merge, rebase ou pull request com merge na `main`, nem `push --force`.
+- Se encontrar commits locais na `main` ainda não enviados, não os envie para a
+  `main`: leve-os para a `dev` e pergunte ao usuário antes de mexer na `main`
+  local.
+
 O autor do commit é apenas o usuário configurado no Git. Não adicione autoria de
 assistente de IA em commits, tags, pull requests, releases ou changelogs: nada de
 `Co-Authored-By: Claude ...`, "Generated with Claude Code" ou linhas equivalentes,
