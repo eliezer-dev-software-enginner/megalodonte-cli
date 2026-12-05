@@ -15,6 +15,38 @@ Quando o usuário pedir uma quantidade de itens ou funcionalidades do TODO, esco
 
 Quando o context-mode estiver disponível, use-o quando filtrar, resumir ou pesquisar saídas extensas realmente reduzir o conteúdo trazido ao contexto. Para resultados pequenos ou trechos exatos necessários à edição, prefira leitura direta e concisa, respeitando as instruções das ferramentas da sessão. Agrupe consultas relacionadas quando isso reduzir chamadas e resultados; não indexe nem invoque o plugin automaticamente para toda operação. Respeite as permissões, evite indexar segredos e não afirme economia de tokens sem evidência confiável. Se o plugin não estiver disponível, limite as saídas e processe dados localmente. A economia não reduz as verificações necessárias nem substitui a documentação.
 
+## Usar Trail Code na investigação
+
+Considere o Trail Code já instalado, integrado aos agentes e disponível no
+repositório. Não reinstale, não execute `trail init` e não altere sua fiação
+como parte de uma tarefa comum. Quando o trabalho exigir descobrir a estrutura do
+projeto, localizar uma implementação ou avaliar o alcance de uma mudança, use o
+Trail antes de iniciar buscas amplas e leituras sucessivas de arquivos:
+
+- use `trail_repo_map` para a primeira orientação em um repositório desconhecido;
+- use `trail_find_code` para encontrar os arquivos e símbolos relacionados ao
+  objetivo da tarefa;
+- use `trail_file_api` para examinar a superfície de uma API sem carregar corpos
+  de implementação desnecessários;
+- use `trail_trace_calls` para rastrear dependências, chamadores e raio de impacto;
+- use `trail_find_all` quando for necessário encontrar todas as ocorrências de um
+  padrão, e não apenas os resultados mais relevantes;
+- use `trail_check_freshness` quando houver dúvida de que o grafo representa o
+  estado atual do código.
+
+Se as ferramentas MCP não estiverem expostas na sessão, use os comandos
+equivalentes `trail map`, `trail ask`, `trail skeleton`, `trail callers` e
+`trail grep`. Depois que o Trail indicar os alvos, leia diretamente os trechos
+necessários e confirme no código as conclusões que sustentam a mudança. Para uma
+edição pequena cujo arquivo e impacto já estejam comprovadamente conhecidos, não
+crie uma consulta ao Trail apenas por cerimônia.
+
+Antes de commit, push ou abertura de pull request, execute `trail check` no
+repositório alterado e trate conflitos com os learnings como evidência a ser
+resolvida ou explicitamente justificada. Não crie nem modifique learnings por
+conta própria; salve um learning quando o usuário pedir, distinguindo conhecimento
+do repositório de preferências pessoais.
+
 ## Investigar o alvo real
 
 Antes de alterar código, identifique o arquivo, versão, processo e projeto que o usuário está usando. Confira o caminho aberto pela aplicação e, antes de commit ou push, `git rev-parse --show-toplevel` e o remoto. Compare cópias geradas, checkouts e dados locais; não conclua que uma mudança aparece na interface apenas porque existe no repositório que você editou. Não crie um clone nem substitua ou remova dados locais por suposição. Ao corrigir uma divergência, deixe explícita uma única fonte de verdade e preserve o que é próprio de cada ambiente.
