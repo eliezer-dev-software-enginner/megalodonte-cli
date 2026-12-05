@@ -17,11 +17,27 @@ Quando o context-mode estiver disponível, use-o quando filtrar, resumir ou pesq
 
 ## Usar Trail Code na investigação
 
-Considere o Trail Code já instalado, integrado aos agentes e disponível no
-repositório. Não reinstale, não execute `trail init` e não altere sua fiação
-como parte de uma tarefa comum. Quando o trabalho exigir descobrir a estrutura do
-projeto, localizar uma implementação ou avaliar o alcance de uma mudança, use o
-Trail antes de iniciar buscas amplas e leituras sucessivas de arquivos:
+Não presuma que o Trail Code esteja instalado ou configurado. Primeiro verifique
+se as ferramentas MCP `trail_*` estão expostas na sessão; se não estiverem,
+verifique se o executável `trail` está no `PATH`. Se nenhum dos dois estiver
+disponível, prossiga com as ferramentas normais de investigação, sem instalar o
+Trail nem tratar sua ausência como bloqueio. Mencione a indisponibilidade apenas
+quando ela limitar materialmente a tarefa ou quando o usuário perguntar por ela.
+
+Se o executável existir, mas o repositório ainda não estiver integrado, não
+execute `trail init` silenciosamente: esse comando cria arquivos no repositório e
+pode alterar configurações globais dos agentes. Mostre `trail init --dry-run` e
+obtenha autorização antes de fazer essa configuração. Ao configurar, preserve
+todos os agentes que o usuário utiliza, pois a seleção de `--agents` substitui a
+anterior.
+
+`trail init` cria o mapa inicial do código. Depois que a integração estiver ativa,
+o agente deve consultar o Trail quando a tarefa exigir orientação, localização
+de implementação ou análise de impacto. As consultas MCP e os comandos de busca
+do Trail atualizam o grafo quando o working tree muda; os hooks instalados também
+fornecem contexto e sincronizam o grafo durante a sessão. Portanto, o usuário não
+precisa executar `trail map` ou `trail build` rotineiramente: cabe ao agente chamar
+as ferramentas adequadas antes de iniciar buscas amplas e leituras sucessivas:
 
 - use `trail_repo_map` para a primeira orientação em um repositório desconhecido;
 - use `trail_find_code` para encontrar os arquivos e símbolos relacionados ao
@@ -34,18 +50,18 @@ Trail antes de iniciar buscas amplas e leituras sucessivas de arquivos:
 - use `trail_check_freshness` quando houver dúvida de que o grafo representa o
   estado atual do código.
 
-Se as ferramentas MCP não estiverem expostas na sessão, use os comandos
-equivalentes `trail map`, `trail ask`, `trail skeleton`, `trail callers` e
-`trail grep`. Depois que o Trail indicar os alvos, leia diretamente os trechos
-necessários e confirme no código as conclusões que sustentam a mudança. Para uma
-edição pequena cujo arquivo e impacto já estejam comprovadamente conhecidos, não
-crie uma consulta ao Trail apenas por cerimônia.
+Se as ferramentas MCP não estiverem expostas, mas o executável estiver disponível
+e o repositório integrado, use os comandos equivalentes `trail map`, `trail ask`,
+`trail skeleton`, `trail callers` e `trail grep`. Depois que o Trail indicar os
+alvos, leia diretamente os trechos necessários e confirme no código as conclusões
+que sustentam a mudança. Para uma edição pequena cujo arquivo e impacto já estejam
+comprovadamente conhecidos, não crie uma consulta ao Trail apenas por cerimônia.
 
-Antes de commit, push ou abertura de pull request, execute `trail check` no
-repositório alterado e trate conflitos com os learnings como evidência a ser
-resolvida ou explicitamente justificada. Não crie nem modifique learnings por
-conta própria; salve um learning quando o usuário pedir, distinguindo conhecimento
-do repositório de preferências pessoais.
+Quando o Trail estiver disponível e integrado, execute `trail check` antes de
+commit, push ou abertura de pull request e trate conflitos com os learnings como
+evidência a ser resolvida ou explicitamente justificada. Não crie nem modifique
+learnings por conta própria; salve um learning quando o usuário pedir,
+distinguindo conhecimento do repositório de preferências pessoais.
 
 ## Investigar o alvo real
 
