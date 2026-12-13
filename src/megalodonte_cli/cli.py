@@ -380,7 +380,54 @@ language = "pt-BR"''')
 
         write(root / "gradle.properties", "appVersion=0.1.0")
 
-        write(root / ".gitignore", ".gradle/\nbuild/\ndist/\n.packaging/\n.idea/\n*.iml")
+        write(root / ".gitignore", ".gradle/\nbuild/\ndist/\n.packaging/\n.idea/\n*.iml\nstatic/windows/*/")
+
+        write(root / "static/README.md", '''# Bases de empacotamento
+
+Esta pasta guarda builds nativas usadas como base para empacotar em outro sistema
+operacional. Os binários não são versionados; entram no Git apenas este arquivo e
+`windows/bases.toml`.
+
+## Windows
+
+O fluxo MSIX reaproveita um app-image gerado pelo `jpackage` no Windows: a pasta
+que contém `app/`, `runtime/` e `<Aplicativo>.exe`.
+
+1. Coloque a base em `static/windows/<base>/`. Nomeie pela combinação de runtime,
+   por exemplo `jdk25-javafx25.0.1`, e não pela versão do aplicativo: o payload em
+   `app/` é substituído a cada release.
+2. Registre a procedência em `windows/bases.toml`.
+3. Gere o MSIX a partir da raiz do projeto:
+
+   ```sh
+   python3 scripts/package.py build msix \\
+     --app-image static/windows/jdk25-javafx25.0.1 \\
+     --refresh-app
+   ```
+
+`--refresh-app` recompila os JARs, substitui `app/`, regrava o `.cfg` e mantém
+`runtime/` e o executável da base. O comando recusa uma base cujo Java major não
+coincida com o JDK local ou cujo runtime não tenha `javafx.controls`.
+
+Quando o JDK ou o JavaFX mudar, crie outra base em `static/windows/`; o runtime
+é justamente o que não é reconstruído fora do Windows.
+
+Para obter a base a partir de um MSI de release no Linux:
+
+```sh
+msiextract -C /tmp/minastex-base caminho/do/Aplicativo-X.Y.Z.msi
+mv "/tmp/minastex-base/Aplicativo" static/windows/<base>
+```
+
+O primeiro app-image de um aplicativo novo precisa ser gerado no Windows ou no CI;
+`--refresh-app` só acelera os releases seguintes.''')
+
+        write(root / "static/windows/bases.toml", '''# Bases locais em static/windows/<base>. Os binários não entram no Git.
+#
+# [jdk25-javafx25.0.1]
+# java = "25.0.5.1"
+# javafx = "25.0.1"
+# source = "Aplicativo-0.1.0.msi"''')
 
         (root / "src/main/resources").mkdir(parents=True, exist_ok=True)
 
@@ -579,6 +626,20 @@ python3 scripts/package.py version release 1.2.0
 O MSIX exige a seção `[microsoft_store]` no `packaging.toml`, com a identidade do
 produto usada no `AppxManifest.xml`; o CLI gera valores fictícios que devem ser
 substituídos antes de publicar.
+
+
+Para reaproveitar um app-image Windows já gerado, mantenha-o em
+`static/windows/<base>/`, fora do Git, e rode:
+
+
+```sh
+python3 scripts/package.py build msix \\
+  --app-image static/windows/<base> \\
+  --refresh-app
+```
+
+
+A convenção, a procedência e as validações estão em [`static/README.md`](static/README.md).
 
 
 `show` mostra a configuração resolvida sem ler credenciais, `--dry-run` imprime os
