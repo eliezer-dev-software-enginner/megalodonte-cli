@@ -6,7 +6,7 @@
 
 # Megalodonte CLI
 
-Create desktop, Android, and Roku applications with Megalodonte. Desktop and Android use native Java screens and components. Roku uses Java-authored screens: Java runs at build time and produces SceneGraph XML and BrightScript for the TV. The CLI generates a Gradle build, wrapper, starter screen, GitHub Actions workflow, icon, and local Git repository. Desktop projects also receive AppImage, DEB and MSI packaging.
+Create desktop, Android, and Roku applications with Megalodonte. Desktop and Android use native Java screens and components. Roku uses Java-authored screens: Java runs at build time and produces SceneGraph XML and BrightScript for the TV. The CLI generates a Gradle build, wrapper, starter screen, GitHub Actions workflow, icon, and local Git repository. Desktop projects also receive AppImage, DEB, MSI and MSIX packaging.
 
 ## Install
 
@@ -256,7 +256,19 @@ megalodonte another-app --platform desktop
 megalodonte phone-app --platform android
 
 megalodonte roku-hello-world --platform roku --display-name "Megalodonte Roku Hello"
+
+# Development-only: consume artifacts already published to Maven Local
+megalodonte local-app --mavenLocal
 ```
+
+Generated projects resolve Megalodonte libraries from JitPack by default, so
+users do not need to clone or publish the ecosystem locally. Each library has
+an independently pinned version in `JITPACK_VERSIONS`; the initial versions are
+`0.0.0`. Maintainers can increment one library without changing the others.
+Pass `--mavenLocal` only when developing against artifacts published locally;
+those coordinates and their independent versions live in `LOCAL_VERSIONS`.
+See [JitPack releases](docs/jitpack-releases.md) for release order and version
+updates.
 
 On desktop, the CLI generates a Java screen composed from Megalodonte components. On Android, it generates a native `ScreenComponent` using the Android bridge. The project is created in `./my-app` (or the chosen `--output-root`). The CLI also runs `git init`, so Git must be available. Names must start with a lowercase letter and may contain lowercase letters, digits, and single hyphens between groups. Desktop builds target Java 25 and JavaFX 25.0.1. To test and launch a desktop project:
 
@@ -318,6 +330,63 @@ cd my-app
 
 ./gradlew run
 ```
+
+## Releasing
+
+`megalodonte` creates and runs projects; it does not build installers. That is
+done by the separate
+[`megalodonte-packaging`](https://github.com/eliezer-dev-software-enginner/megalodonte-packaging#readme)
+Python library, which reads the generated `packaging.toml` and drives `jdeps`,
+`jlink` and `jpackage`.
+
+Install it once in the Python interpreter that runs the build script:
+
+```sh
+python -m pip install -e /path/to/megalodonte-packaging
+```
+
+Every generated desktop project contains `scripts/package.py`, a thin adapter
+that loads that library. From the project root:
+
+```sh
+python3 scripts/package.py show
+python3 scripts/package.py build app-image
+python3 scripts/package.py build appimage --run
+python3 scripts/package.py build deb
+python3 scripts/package.py build msi
+python3 scripts/package.py build msix
+python3 scripts/package.py version patch
+python3 scripts/package.py version release 1.2.0
+```
+
+MSIX needs a `[microsoft_store]` section in `packaging.toml`.
+
+The adapter also resolves the library from a sibling
+`framework/megalodonte-packaging/src` checkout or from the directory in
+`MEGALODONTE_PACKAGING_HOME`, so projects inside `megalodonte-world` work
+without a global installation. `show` prints the resolved configuration
+without reading credentials, `--dry-run` prints the commands without building,
+`--skip-build` reuses the Gradle output and `--smoke-test` briefly launches the
+generated runtime. Outputs go to `dist/`, and building one format keeps the
+others.
+
+Packaging is host-specific and cross-packaging is not supported: Linux produces
+AppImage, DEB, Flatpak and an application image, while Windows produces MSI with
+the WiX Toolset and MSIX with `makeappx` (Windows SDK) or `makemsix`. Flatpak
+also requires an existing manifest in `packaging.toml`, and MSIX requires a
+`[microsoft_store]` product identity. To pack an already-built Windows
+application image on Linux, run `build msix --app-image DIR`; this only packages
+an existing image and does not cross-build the runtime. Each build needs a JDK
+with JMODs and a JavaFX SDK matching `packaging.toml`, set through `javafx.sdk`
+or `JAVAFX_MODULES_HOME` (not `JAVAFX_MODULES`). AppImage additionally needs
+`appimagetool`, DEB needs `fakeroot`, and Flatpak needs `flatpak` and
+`flatpak-builder`.
+
+The generated `.github/workflows/package.yml` calls the shared
+`megalodonte-packaging` workflow to build and attach AppImage, DEB, MSI and MSIX
+to a GitHub Release on a `v*` tag or by manual dispatch; the tag must match the
+version in `packaging.toml`. Configure a GitHub remote and `contents: write`
+before pushing a tag.
 
 ## FAQ
 
@@ -392,51 +461,32 @@ Compare the printed paths to see whether both agents use the same file. This che
 
 Use `criterioso` for general development and `megalodonte-native-ui` for UI work. Invoke them as `$criterioso` and `$megalodonte-native-ui` in Codex, or `/criterioso` and `/megalodonte-native-ui` in Claude Code. Instructions in `AGENTS.md` also make the appropriate skills applicable without explicit invocation.
 
-Gradle needs a Java 25 toolchain. The wrapper may download Gradle, and the build needs its Megalodonte dependencies from Maven local, Maven Central, or the local workspace builds described below.
+Gradle needs a Java 25 toolchain. The wrapper may download Gradle, and the
+default build resolves Megalodonte dependencies from JitPack. Projects created
+with `--mavenLocal` resolve the ecosystem from Maven Local instead.
 
-For local Linux AppImage packaging, install the separate `megalodonte-packaging` Python library, then run `python3 scripts/package.py build appimage` from the generated project. The generated packaging script can also locate that library's source in a sibling `framework/megalodonte-packaging/src` directory, or via `MEGALODONTE_PACKAGING_HOME` pointing to its repository root. The generated GitHub Actions caller invokes the shared `megalodonte-packaging` workflow to build AppImage, DEB, and MSI installers on a `v*` tag or manual dispatch; configure a GitHub remote before pushing a tag.
-
-Inside `megalodonte-world`, pass `--output-root applications --workspace .` to register the new app in `workspace.toml` and include the framework's local source builds. Outside the workspace, the generated Gradle build uses published dependencies from Maven local or Maven Central. The workflow uses the shared `megalodonte-packaging` reusable workflow.
+Inside `megalodonte-world`, pass `--output-root applications --workspace .` to
+register the new app in `workspace.toml`. This does not change dependency
+resolution; combine it with `--mavenLocal` when local artifacts are desired.
 
 ## Android projects
 
-Android projects target API 35 and default to a minimum of API 35. For older TV boxes, pass `--min-sdk 25` (Android 7.1). The bridge handles legacy system insets and the generated app enables Java library desugaring and AndroidX in `gradle.properties`, which is required by the Material input renderer. They compile Java 17 source and use AGP 8.12.0 with Gradle 8.13. Install JDK 17 and Android SDK Platform 35, and configure Android Studio's Gradle JDK as 17. Native screens use the same reactive state, `ListState`/`Column.items(...)` lists and `UI.runOnUi` main-thread helper as the desktop; the [Android client API](https://github.com/eliezer-dev-software-enginner/megalodonte-android/blob/main/docs/CLIENT_API.md) documents their platform behavior. The project uses the source modules in `megalodonte-android`, shared core and theme builds, and neutral sources from `megalodonte-reactivity`. Outside `megalodonte-world`, place the source checkouts relative to the generated project as follows:
-
-```text
-my-app/
-
-  framework/
-
-    megalodonte-android/
-
-    libraries/
-
-      megalodonte-core/
-
-      megalodonte-theme/
-
-      megalodonte-reactivity/
-```
-
-Alternatively, set `MEGALODONTE_ANDROID_HOME` to the `megalodonte-android` checkout; its sibling `libraries/` directory must contain `megalodonte-core`, `megalodonte-theme`, and the original `megalodonte-reactivity` sources compiled into the Android base module. From the generated project, run:
+Android projects target API 35 and default to a minimum of API 35. For older TV boxes, pass `--min-sdk 25` (Android 7.1). The bridge handles legacy system insets and the generated app enables Java library desugaring and AndroidX in `gradle.properties`, which is required by the Material input renderer. They compile Java 17 source and use AGP 8.12.0 with Gradle 8.13. Install JDK 17 and Android SDK Platform 35, and configure Android Studio's Gradle JDK as 17. Native screens use the same reactive state, `ListState`/`Column.items(...)` lists and `UI.runOnUi` main-thread helper as the desktop; the [Android client API](https://github.com/eliezer-dev-software-enginner/megalodonte-android/blob/main/docs/CLIENT_API.md) documents their platform behavior. Generated Android projects resolve the bridge, base, core and theme artifacts from JitPack by default. From the generated project, run:
 
 ```sh
 ./gradlew :app:assembleDebug :app:lintDebug
 ```
 
-The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. The generated workflow checks out these sources and uploads a debug APK. Android projects do not use JavaFX or desktop packaging.
+The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. The generated
+workflow builds directly from pinned dependencies and uploads a debug APK.
+Android projects do not use JavaFX or desktop packaging.
 
 ## Roku
 
 `--platform roku` generates a Java `HomeScreen` using
 
-`megalodonte-roku`. The generated build requires a Java 25 toolchain and a
-
-checkout of `megalodonte-roku`. Outside this workspace, place the checkout at
-
-`framework/megalodonte-roku` relative to the generated project, or set
-
-`MEGALODONTE_ROKU_HOME` to its path. From the generated project directory, run
+`megalodonte-roku`. The generated build requires a Java 25 toolchain and resolves
+the pinned library from JitPack. From the generated project directory, run
 
 `./gradlew packageRoku`; the result is `build/roku/<project>.zip`, ready for Roku
 

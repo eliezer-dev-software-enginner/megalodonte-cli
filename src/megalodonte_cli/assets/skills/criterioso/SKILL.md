@@ -15,6 +15,54 @@ Quando o usuário pedir uma quantidade de itens ou funcionalidades do TODO, esco
 
 Quando o context-mode estiver disponível, use-o quando filtrar, resumir ou pesquisar saídas extensas realmente reduzir o conteúdo trazido ao contexto. Para resultados pequenos ou trechos exatos necessários à edição, prefira leitura direta e concisa, respeitando as instruções das ferramentas da sessão. Agrupe consultas relacionadas quando isso reduzir chamadas e resultados; não indexe nem invoque o plugin automaticamente para toda operação. Respeite as permissões, evite indexar segredos e não afirme economia de tokens sem evidência confiável. Se o plugin não estiver disponível, limite as saídas e processe dados localmente. A economia não reduz as verificações necessárias nem substitui a documentação.
 
+## Usar Trail Code na investigação
+
+Não presuma que o Trail Code esteja instalado ou configurado. Primeiro verifique
+se as ferramentas MCP `trail_*` estão expostas na sessão; se não estiverem,
+verifique se o executável `trail` está no `PATH`. Se nenhum dos dois estiver
+disponível, prossiga com as ferramentas normais de investigação, sem instalar o
+Trail nem tratar sua ausência como bloqueio. Mencione a indisponibilidade apenas
+quando ela limitar materialmente a tarefa ou quando o usuário perguntar por ela.
+
+Se o executável existir, mas o repositório ainda não estiver integrado, não
+execute `trail init` silenciosamente: esse comando cria arquivos no repositório e
+pode alterar configurações globais dos agentes. Mostre `trail init --dry-run` e
+obtenha autorização antes de fazer essa configuração. Ao configurar, preserve
+todos os agentes que o usuário utiliza, pois a seleção de `--agents` substitui a
+anterior.
+
+`trail init` cria o mapa inicial do código. Depois que a integração estiver ativa,
+o agente deve consultar o Trail quando a tarefa exigir orientação, localização
+de implementação ou análise de impacto. As consultas MCP e os comandos de busca
+do Trail atualizam o grafo quando o working tree muda; os hooks instalados também
+fornecem contexto e sincronizam o grafo durante a sessão. Portanto, o usuário não
+precisa executar `trail map` ou `trail build` rotineiramente: cabe ao agente chamar
+as ferramentas adequadas antes de iniciar buscas amplas e leituras sucessivas:
+
+- use `trail_repo_map` para a primeira orientação em um repositório desconhecido;
+- use `trail_find_code` para encontrar os arquivos e símbolos relacionados ao
+  objetivo da tarefa;
+- use `trail_file_api` para examinar a superfície de uma API sem carregar corpos
+  de implementação desnecessários;
+- use `trail_trace_calls` para rastrear dependências, chamadores e raio de impacto;
+- use `trail_find_all` quando for necessário encontrar todas as ocorrências de um
+  padrão, e não apenas os resultados mais relevantes;
+- use `trail_check_freshness` quando houver dúvida de que o grafo representa o
+  estado atual do código.
+
+Se as ferramentas MCP não estiverem expostas, mas o executável estiver disponível
+e o repositório integrado, use os comandos equivalentes `trail map`, `trail ask`,
+`trail skeleton`, `trail callers` e `trail grep`. Depois que o Trail indicar os
+alvos, leia diretamente os trechos necessários e confirme no código as conclusões
+que sustentam a mudança. Para uma edição pequena cujo arquivo e impacto já estejam
+comprovadamente conhecidos, não crie uma consulta ao Trail apenas por cerimônia.
+
+Quando o Trail estiver disponível e integrado, execute `trail check` antes de
+commit, push ou abertura de pull request e trate conflitos com os learnings como
+evidência a ser resolvida ou explicitamente justificada. Não crie nem modifique
+learnings por conta própria; salve um learning quando o usuário pedir,
+distinguindo conhecimento do repositório de preferências pessoais.
+
 ## Investigar o alvo real
 
 Antes de alterar código, identifique o arquivo, versão, processo e projeto que o usuário está usando. Confira o caminho aberto pela aplicação e, antes de commit ou push, `git rev-parse --show-toplevel` e o remoto. Compare cópias geradas, checkouts e dados locais; não conclua que uma mudança aparece na interface apenas porque existe no repositório que você editou. Não crie um clone nem substitua ou remova dados locais por suposição. Ao corrigir uma divergência, deixe explícita uma única fonte de verdade e preserve o que é próprio de cada ambiente.
@@ -24,6 +72,18 @@ Reproduza ou rastreie o cenário descrito, inclusive a sequência de cliques, en
 ## Implementar no lugar certo
 
 Em projetos com Java 25 ou posterior, o método de entrada `main` não precisa ser `public`; omita esse modificador quando não houver exigência externa de API ou compatibilidade. Omita também `String[] args` quando não for usado. Se os argumentos forem encaminhados ao framework ou necessários ao comportamento da aplicação, mantenha-os; em projetos com Java anterior, preserve as exigências da versão suportada.
+
+Documente todo método criado ou alterado, inclusive métodos privados, com o
+formato próprio da linguagem. Em Java, use Javadoc para explicar a finalidade,
+os parâmetros, o retorno e efeitos colaterais ou restrições relevantes; inclua
+`@param` e `@return` quando aplicáveis. A documentação deve acrescentar contexto,
+não apenas repetir o nome ou a assinatura do método.
+
+Comente também cálculos, termos e decisões cuja intenção não seja evidente,
+especialmente limites de coordenadas, conversões de unidade, máscaras e regras
+de domínio. Explique o motivo da operação e inclua um exemplo numérico simples
+quando ele tornar a regra mais fácil de entender. Não comente atribuições ou
+fluxos triviais apenas para aumentar a quantidade de comentários.
 
 Separe mecanismos genéricos de regras do produto. Um editor ou gerador não deve esconder comandos, respostas e decisões que pertencem ao projeto gerado. Alterar o gerador não atualiza automaticamente projetos existentes: ajuste o projeto em uso e o gerador quando ambos fazem parte do objetivo. Migre a lógica completa, com estado e testes relevantes, antes de remover o código antigo; verifique que o empacotamento inclui os arquivos e APIs necessários.
 
@@ -96,6 +156,22 @@ O commit automático não autoriza `push`, publicação, release ou deploy. Exec
 essas ações somente quando já estiverem autorizadas e respeite as regras locais
 de horário, branch e aprovação.
 
+### Branch `dev`: o usuário integra na `main`
+
+Em qualquer projeto, o trabalho vai para a branch `dev`; só o usuário integra a
+`dev` na `main` (ou na branch principal do projeto) e publica a partir dela.
+
+- Antes de commitar, confira `git branch --show-current`. Se estiver na `main`,
+  passe para a `dev` (`git switch dev`, ou `git switch -c dev` a partir da `main`
+  quando ela não existir) e commite lá. Se a `dev` existir no remoto, atualize a
+  local a partir dele antes, sem reescrever histórico.
+- O push, quando permitido pelas regras de horário e autorização, é sempre
+  `git push origin dev` (na primeira vez, `git push -u origin dev`). Nunca faça
+  push, merge, rebase ou pull request com merge na `main`, nem `push --force`.
+- Se encontrar commits locais na `main` ainda não enviados, não os envie para a
+  `main`: leve-os para a `dev` e pergunte ao usuário antes de mexer na `main`
+  local.
+
 O autor do commit é apenas o usuário configurado no Git. Não adicione autoria de
 assistente de IA em commits, tags, pull requests, releases ou changelogs: nada de
 `Co-Authored-By: Claude ...`, "Generated with Claude Code" ou linhas equivalentes,
@@ -103,6 +179,13 @@ mesmo que a ferramenta sugira incluí-las. Antes de criar o commit, revise a men
 e remova qualquer linha desse tipo.
 
 Recursos com sintaxe ou sequência não óbvia precisam de um exemplo de uso no README do projeto em uso e, se forem reutilizáveis, no modelo gerado. Na interface, use texto ou tooltip junto ao controle para explicar a ação; mostre o caminho entre clique, gatilho e resposta. Operações longas devem expor progresso, sucesso e erro também nos logs relevantes. Revise documentos antigos que contradigam o comportamento novo.
+
+Em aplicativos executados pelo terminal, registre nesse terminal as ações que
+afetam arquivos, importação, exportação, prévias e integração. Mostre início,
+resultado e falha com o caminho do arquivo e a causa; preserve a pilha da
+exceção no log. Na interface, uma mensagem curta de status pode complementar
+esses registros, sem exigir um painel de logs. Confira o fluxo de erro pelo
+clique real quando o ambiente gráfico estiver disponível.
 
 Quando documentar uma correção por código, inclua o trecho completo necessário para aplicá-la, com imports e a sequência relevante de inicialização, não apenas a declaração isolada. Identifique classes que representam exemplos e preserve as configurações existentes; distinga exemplos ilustrativos daqueles que funcionam diretamente em outro modo ou plataforma.
 
