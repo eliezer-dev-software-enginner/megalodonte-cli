@@ -331,6 +331,56 @@ cd my-app
 ./gradlew run
 ```
 
+## Releasing
+
+`megalodonte` creates and runs projects; it does not build installers. That is
+done by the separate
+[`megalodonte-packaging`](https://github.com/eliezer-dev-software-enginner/megalodonte-packaging#readme)
+Python library, which reads the generated `packaging.toml` and drives `jdeps`,
+`jlink` and `jpackage`.
+
+Install it once in the Python interpreter that runs the build script:
+
+```sh
+python -m pip install -e /path/to/megalodonte-packaging
+```
+
+Every generated desktop project contains `scripts/package.py`, a thin adapter
+that loads that library. From the project root:
+
+```sh
+python3 scripts/package.py show
+python3 scripts/package.py build app-image
+python3 scripts/package.py build appimage --run
+python3 scripts/package.py build deb
+python3 scripts/package.py build msi
+python3 scripts/package.py version patch
+python3 scripts/package.py version release 1.2.0
+```
+
+The adapter also resolves the library from a sibling
+`framework/megalodonte-packaging/src` checkout or from the directory in
+`MEGALODONTE_PACKAGING_HOME`, so projects inside `megalodonte-world` work
+without a global installation. `show` prints the resolved configuration
+without reading credentials, `--dry-run` prints the commands without building,
+`--skip-build` reuses the Gradle output and `--smoke-test` briefly launches the
+generated runtime. Outputs go to `dist/`, and building one format keeps the
+others.
+
+Packaging is host-specific and cross-packaging is not supported: Linux produces
+AppImage, DEB, Flatpak and an application image, while Windows produces MSI with
+the WiX Toolset. Flatpak also requires an existing manifest in `packaging.toml`.
+Each build needs a JDK with JMODs and a JavaFX SDK matching `packaging.toml`, set
+through `javafx.sdk` or `JAVAFX_MODULES_HOME` (not `JAVAFX_MODULES`). AppImage
+additionally needs `appimagetool`, DEB needs `fakeroot`, and Flatpak needs
+`flatpak` and `flatpak-builder`.
+
+The generated `.github/workflows/package.yml` calls the shared
+`megalodonte-packaging` workflow to build and attach AppImage, DEB and MSI to a
+GitHub Release on a `v*` tag or by manual dispatch; the tag must match the
+version in `packaging.toml`. Configure a GitHub remote and `contents: write`
+before pushing a tag.
+
 ## FAQ
 
 ### Do I need to install the JavaFX modules? When?
@@ -408,12 +458,9 @@ Gradle needs a Java 25 toolchain. The wrapper may download Gradle, and the
 default build resolves Megalodonte dependencies from JitPack. Projects created
 with `--mavenLocal` resolve the ecosystem from Maven Local instead.
 
-For local Linux AppImage packaging, install the separate `megalodonte-packaging` Python library, then run `python3 scripts/package.py build appimage` from the generated project. The generated packaging script can also locate that library's source in a sibling `framework/megalodonte-packaging/src` directory, or via `MEGALODONTE_PACKAGING_HOME` pointing to its repository root. The generated GitHub Actions caller invokes the shared `megalodonte-packaging` workflow to build AppImage, DEB, and MSI installers on a `v*` tag or manual dispatch; configure a GitHub remote before pushing a tag.
-
 Inside `megalodonte-world`, pass `--output-root applications --workspace .` to
 register the new app in `workspace.toml`. This does not change dependency
 resolution; combine it with `--mavenLocal` when local artifacts are desired.
-The workflow uses the shared `megalodonte-packaging` reusable workflow.
 
 ## Android projects
 

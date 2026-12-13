@@ -535,10 +535,57 @@ Esse protótipo é separado da mensageria incremental entre projeto e compilador
 {icon_help}
 
 
-## Empacotar
+## Releasing
 
 
-`python3 scripts/package.py build appimage` cria um AppImage no Linux. O workflow de GitHub Actions gera AppImage, DEB e MSI em tags `v*` ou por execução manual; consulte [o workflow](.github/workflows/package.yml) para os requisitos de cada sistema.
+Os instaladores não são gerados pelo Gradle nem pelo CLI: AppImage, DEB e MSI vêm
+da biblioteca separada
+[`megalodonte-packaging`](https://github.com/eliezer-dev-software-enginner/megalodonte-packaging#readme),
+que lê o `packaging.toml` deste projeto e executa `jdeps`, `jlink` e `jpackage`.
+Instale-a uma vez no Python usado no build:
+
+
+```sh
+python -m pip install -e /caminho/para/megalodonte-packaging
+```
+
+
+O `scripts/package.py` também carrega a biblioteca de um checkout vizinho em
+`framework/megalodonte-packaging/src` ou do diretório em `MEGALODONTE_PACKAGING_HOME`,
+então projetos dentro do workspace dispensam a instalação global. Na raiz do projeto:
+
+
+```sh
+python3 scripts/package.py show
+python3 scripts/package.py build app-image
+python3 scripts/package.py build appimage --run
+python3 scripts/package.py build deb
+python3 scripts/package.py build msi
+python3 scripts/package.py version patch
+python3 scripts/package.py version release 1.2.0
+```
+
+
+`show` mostra a configuração resolvida sem ler credenciais, `--dry-run` imprime os
+comandos sem construir, `--skip-build` reaproveita a saída do Gradle e
+`--smoke-test` abre o runtime gerado por alguns instantes. Os artefatos vão para
+`dist/`, e gerar um formato preserva os demais. `build flatpak` também existe, mas
+exige um manifesto declarado no `packaging.toml`.
+
+
+O empacotamento roda no sistema de destino, sem cross-packaging: Linux gera
+AppImage e DEB, Windows gera MSI com o WiX Toolset. Cada build exige JDK com
+JMODs e um SDK JavaFX compatível com o `packaging.toml`, configurado em
+`javafx.sdk` ou `JAVAFX_MODULES_HOME` (não `JAVAFX_MODULES`). AppImage também
+requer `appimagetool`, DEB requer `fakeroot` e Flatpak requer `flatpak` e
+`flatpak-builder`.
+
+
+O workflow `.github/workflows/package.yml` chama o workflow compartilhado do
+`megalodonte-packaging` para gerar e anexar AppImage, DEB e MSI a uma release do
+GitHub em tags `v*` ou por execução manual; a tag precisa corresponder à versão do
+`packaging.toml`. Configure um remoto do GitHub e `contents: write` antes de
+enviar a tag.
 
 
 ## JavaFX: quando preciso instalar os módulos?
