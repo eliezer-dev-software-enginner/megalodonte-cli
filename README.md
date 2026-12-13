@@ -6,7 +6,7 @@
 
 # Megalodonte CLI
 
-Create desktop, Android, and Roku applications with Megalodonte. Desktop and Android use native Java screens and components. Roku uses Java-authored screens: Java runs at build time and produces SceneGraph XML and BrightScript for the TV. The CLI generates a Gradle build, wrapper, starter screen, GitHub Actions workflow, icon, and local Git repository. Desktop projects also receive AppImage, DEB and MSI packaging.
+Create desktop, Android, and Roku applications with Megalodonte. Desktop and Android use native Java screens and components. Roku uses Java-authored screens: Java runs at build time and produces SceneGraph XML and BrightScript for the TV. The CLI generates a Gradle build, wrapper, starter screen, GitHub Actions workflow, icon, and local Git repository. Desktop projects also receive AppImage, DEB, MSI and MSIX packaging.
 
 ## Install
 
@@ -354,9 +354,12 @@ python3 scripts/package.py build app-image
 python3 scripts/package.py build appimage --run
 python3 scripts/package.py build deb
 python3 scripts/package.py build msi
+python3 scripts/package.py build msix
 python3 scripts/package.py version patch
 python3 scripts/package.py version release 1.2.0
 ```
+
+MSIX needs a `[microsoft_store]` section in `packaging.toml`.
 
 The adapter also resolves the library from a sibling
 `framework/megalodonte-packaging/src` checkout or from the directory in
@@ -369,15 +372,19 @@ others.
 
 Packaging is host-specific and cross-packaging is not supported: Linux produces
 AppImage, DEB, Flatpak and an application image, while Windows produces MSI with
-the WiX Toolset. Flatpak also requires an existing manifest in `packaging.toml`.
-Each build needs a JDK with JMODs and a JavaFX SDK matching `packaging.toml`, set
-through `javafx.sdk` or `JAVAFX_MODULES_HOME` (not `JAVAFX_MODULES`). AppImage
-additionally needs `appimagetool`, DEB needs `fakeroot`, and Flatpak needs
-`flatpak` and `flatpak-builder`.
+the WiX Toolset and MSIX with `makeappx` (Windows SDK) or `makemsix`. Flatpak
+also requires an existing manifest in `packaging.toml`, and MSIX requires a
+`[microsoft_store]` product identity. To pack an already-built Windows
+application image on Linux, run `build msix --app-image DIR`; this only packages
+an existing image and does not cross-build the runtime. Each build needs a JDK
+with JMODs and a JavaFX SDK matching `packaging.toml`, set through `javafx.sdk`
+or `JAVAFX_MODULES_HOME` (not `JAVAFX_MODULES`). AppImage additionally needs
+`appimagetool`, DEB needs `fakeroot`, and Flatpak needs `flatpak` and
+`flatpak-builder`.
 
 The generated `.github/workflows/package.yml` calls the shared
-`megalodonte-packaging` workflow to build and attach AppImage, DEB and MSI to a
-GitHub Release on a `v*` tag or by manual dispatch; the tag must match the
+`megalodonte-packaging` workflow to build and attach AppImage, DEB, MSI and MSIX
+to a GitHub Release on a `v*` tag or by manual dispatch; the tag must match the
 version in `packaging.toml`. Configure a GitHub remote and `contents: write`
 before pushing a tag.
 

@@ -61,6 +61,11 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertTrue((app / "packaging.toml").is_file())
                 self.assertIn('icon_linux = "src/main/resources/icon.png"',
                               (app / "packaging.toml").read_text())
+                packaging = (app / "packaging.toml").read_text()
+                self.assertIn("# microsoft store - Product identity:", packaging)
+                self.assertIn("[microsoft_store]", packaging)
+                self.assertIn('identity_name = "Example.SampleNative"', packaging)
+                self.assertIn('publisher = "CN=00000000-0000-0000-0000-000000000000"', packaging)
                 self.assertEqual((app / "src/main/resources/icon.png").read_bytes()[:8],
                                  b"\x89PNG\r\n\x1a\n")
                 self.assertEqual((app / "src/main/resources/icon.png").read_bytes(),
@@ -73,6 +78,8 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertIn("## Releasing", readme)
                 self.assertIn("python -m pip install -e /caminho/para/megalodonte-packaging", readme)
                 self.assertIn("python3 scripts/package.py build appimage --run", readme)
+                self.assertIn("python3 scripts/package.py build msix", readme)
+                self.assertIn("[microsoft_store]", readme)
                 self.assertIn("MEGALODONTE_PACKAGING_HOME", readme)
                 self.assertIn("## Ícone no Linux", readme)
                 self.assertIn("xprop WM_CLASS", readme)

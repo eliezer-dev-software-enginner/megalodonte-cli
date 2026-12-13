@@ -258,6 +258,7 @@ def create(name: str, display_name: str, output_root: Path,
         raise ValueError("Display name must be nonempty and contain no quotes or newlines")
 
     quoted_title = json.dumps(display_name, ensure_ascii=False)
+    store_identity = "Example." + re.sub(r"[^A-Za-z0-9]", "", name.title())[:42]
 
     output_root = output_root.resolve()
     workspace = workspace.resolve() if workspace else find_workspace(output_root)
@@ -367,7 +368,15 @@ exclude_natives = ["libjfxwebkit.so", "libjfxmedia.so", "jfxwebkit.dll"]
 
 [linux]
 package_name = "{name}"
-menu_group = "Office"''')
+menu_group = "Office"
+
+
+# microsoft store - Product identity:
+[microsoft_store]
+identity_name = "{store_identity}"
+publisher = "CN=00000000-0000-0000-0000-000000000000"
+publisher_display_name = "Example Company"
+language = "pt-BR"''')
 
         write(root / "gradle.properties", "appVersion=0.1.0")
 
@@ -538,8 +547,8 @@ Esse protótipo é separado da mensageria incremental entre projeto e compilador
 ## Releasing
 
 
-Os instaladores não são gerados pelo Gradle nem pelo CLI: AppImage, DEB e MSI vêm
-da biblioteca separada
+Os instaladores não são gerados pelo Gradle nem pelo CLI: AppImage, DEB, MSI e MSIX
+vêm da biblioteca separada
 [`megalodonte-packaging`](https://github.com/eliezer-dev-software-enginner/megalodonte-packaging#readme),
 que lê o `packaging.toml` deste projeto e executa `jdeps`, `jlink` e `jpackage`.
 Instale-a uma vez no Python usado no build:
@@ -561,9 +570,15 @@ python3 scripts/package.py build app-image
 python3 scripts/package.py build appimage --run
 python3 scripts/package.py build deb
 python3 scripts/package.py build msi
+python3 scripts/package.py build msix
 python3 scripts/package.py version patch
 python3 scripts/package.py version release 1.2.0
 ```
+
+
+O MSIX exige a seção `[microsoft_store]` no `packaging.toml`, com a identidade do
+produto usada no `AppxManifest.xml`; o CLI gera valores fictícios que devem ser
+substituídos antes de publicar.
 
 
 `show` mostra a configuração resolvida sem ler credenciais, `--dry-run` imprime os
@@ -574,17 +589,19 @@ exige um manifesto declarado no `packaging.toml`.
 
 
 O empacotamento roda no sistema de destino, sem cross-packaging: Linux gera
-AppImage e DEB, Windows gera MSI com o WiX Toolset. Cada build exige JDK com
-JMODs e um SDK JavaFX compatível com o `packaging.toml`, configurado em
-`javafx.sdk` ou `JAVAFX_MODULES_HOME` (não `JAVAFX_MODULES`). AppImage também
+AppImage e DEB, Windows gera MSI com o WiX Toolset e MSIX com `makeappx` (Windows
+SDK) ou `makemsix`. Para empacotar um app-image Windows já gerado no Linux, use
+`build msix --app-image DIR`; isso não compila o runtime para Windows. Cada build
+exige JDK com JMODs e um SDK JavaFX compatível com o `packaging.toml`, configurado
+em `javafx.sdk` ou `JAVAFX_MODULES_HOME` (não `JAVAFX_MODULES`). AppImage também
 requer `appimagetool`, DEB requer `fakeroot` e Flatpak requer `flatpak` e
 `flatpak-builder`.
 
 
 O workflow `.github/workflows/package.yml` chama o workflow compartilhado do
-`megalodonte-packaging` para gerar e anexar AppImage, DEB e MSI a uma release do
-GitHub em tags `v*` ou por execução manual; a tag precisa corresponder à versão do
-`packaging.toml`. Configure um remoto do GitHub e `contents: write` antes de
+`megalodonte-packaging` para gerar e anexar AppImage, DEB, MSI e MSIX a uma release
+do GitHub em tags `v*` ou por execução manual; a tag precisa corresponder à versão
+do `packaging.toml`. Configure um remoto do GitHub e `contents: write` antes de
 enviar a tag.
 
 
