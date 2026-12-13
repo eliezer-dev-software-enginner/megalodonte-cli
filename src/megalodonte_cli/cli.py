@@ -430,23 +430,21 @@ Cada seção entre colchetes (`[jdk25-javafx25.0.1]`) é o nome de uma pasta em
 - `java`: versão do runtime Java da base, como aparece em `runtime/release`.
 - `javafx`: versão do JavaFX usada na base, igual à `javafx.version` do
   `packaging.toml`.
-- `source`: de onde a base veio (URL do MSI de release, máquina Windows ou
-  execução do CI), para poder recriá-la depois.
 
-O arquivo é um registro de procedência: o `--refresh-app` valida o Java major e a
-presença de `javafx.controls` no runtime, mas ainda não lê nem compara estes
-campos. O comando usa o caminho passado em `--app-image`, não a seção do TOML.''')
+O arquivo é um registro legível dos requisitos: o `--refresh-app` valida o Java
+major e a presença de `javafx.controls` no runtime, mas ainda não lê nem compara
+estes campos. O comando usa o caminho passado em `--app-image`, não a seção do
+TOML.''')
 
         write(root / "static/windows/bases.toml", '''# Bases locais em static/windows/<base>. Os binários não entram no Git.
 #
 # Cada seção [nome] descreve a pasta static/windows/<nome>/.
-# java e javafx registram o runtime da base; source indica de onde ela veio.
-# Estes dados são apenas procedência: o empacotador ainda não os lê.
+# java e javafx registram o runtime exigido por essa base.
+# Estes dados são um registro legível: o empacotador ainda não os lê.
 #
 # [jdk25-javafx25.0.1]
 # java = "25.0.5.1"
-# javafx = "25.0.1"
-# source = "Aplicativo-0.1.0.msi"''')
+# javafx = "25.0.1"''')
 
         (root / "src/main/resources").mkdir(parents=True, exist_ok=True)
 
