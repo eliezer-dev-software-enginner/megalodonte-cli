@@ -180,6 +180,14 @@ e remova qualquer linha desse tipo.
 
 Recursos com sintaxe ou sequência não óbvia precisam de um exemplo de uso no README do projeto em uso e, se forem reutilizáveis, no modelo gerado. Na interface, use texto ou tooltip junto ao controle para explicar a ação; mostre o caminho entre clique, gatilho e resposta. Operações longas devem expor progresso, sucesso e erro também nos logs relevantes. Revise documentos antigos que contradigam o comportamento novo.
 
+Em aplicativos com interface, registre também as ações que afetam arquivos,
+importação, exportação, prévias e integração em um histórico visível no próprio
+aplicativo. Mostre início, resultado e falha com o caminho do arquivo e uma causa
+compreensível; mantenha o detalhe técnico da exceção no log do processo. Não
+engula exceções nem deixe falhas apenas em uma linha transitória de status.
+Limite o histórico em memória e confira o fluxo de erro pelo clique real quando
+o ambiente gráfico estiver disponível.
+
 Quando documentar uma correção por código, inclua o trecho completo necessário para aplicá-la, com imports e a sequência relevante de inicialização, não apenas a declaração isolada. Identifique classes que representam exemplos e preserve as configurações existentes; distinga exemplos ilustrativos daqueles que funcionam diretamente em outro modo ou plataforma.
 
 ### README público e documentação interna
