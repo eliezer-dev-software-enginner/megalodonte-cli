@@ -385,8 +385,7 @@ language = "pt-BR"''')
         write(root / "static/README.md", '''# Bases de empacotamento
 
 Esta pasta guarda builds nativas usadas como base para empacotar em outro sistema
-operacional. Os binários não são versionados; entram no Git apenas este arquivo e
-`windows/bases.toml`.
+operacional. Os binários não são versionados; entra no Git apenas este arquivo.
 
 ## Windows
 
@@ -396,8 +395,7 @@ que contém `app/`, `runtime/` e `<Aplicativo>.exe`.
 1. Coloque a base em `static/windows/<base>/`. Nomeie pela combinação de runtime,
    por exemplo `jdk25-javafx25.0.1`, e não pela versão do aplicativo: o payload em
    `app/` é substituído a cada release.
-2. Registre a procedência em `windows/bases.toml`.
-3. Gere o MSIX a partir da raiz do projeto:
+2. Gere o MSIX a partir da raiz do projeto:
 
    ```sh
    python3 scripts/package.py build msix \\
@@ -420,31 +418,7 @@ mv "/tmp/minastex-base/Aplicativo" static/windows/<base>
 ```
 
 O primeiro app-image de um aplicativo novo precisa ser gerado no Windows ou no CI;
-`--refresh-app` só acelera os releases seguintes.
-
-## Formato de `windows/bases.toml`
-
-Cada seção entre colchetes (`[jdk25-javafx25.0.1]`) é o nome de uma pasta em
-`static/windows/`, e as chaves descrevem essa base:
-
-- `java`: versão do runtime Java da base, como aparece em `runtime/release`.
-- `javafx`: versão do JavaFX usada na base, igual à `javafx.version` do
-  `packaging.toml`.
-
-O arquivo é um registro legível dos requisitos: o `--refresh-app` valida o Java
-major e a presença de `javafx.controls` no runtime, mas ainda não lê nem compara
-estes campos. O comando usa o caminho passado em `--app-image`, não a seção do
-TOML.''')
-
-        write(root / "static/windows/bases.toml", '''# Bases locais em static/windows/<base>. Os binários não entram no Git.
-#
-# Cada seção [nome] descreve a pasta static/windows/<nome>/.
-# java e javafx registram o runtime exigido por essa base.
-# Estes dados são um registro legível: o empacotador ainda não os lê.
-#
-# [jdk25-javafx25.0.1]
-# java = "25.0.5.1"
-# javafx = "25.0.1"''')
+`--refresh-app` só acelera os releases seguintes.''')
 
         (root / "src/main/resources").mkdir(parents=True, exist_ok=True)
 
@@ -656,7 +630,7 @@ python3 scripts/package.py build msix \\
 ```
 
 
-A convenção, a procedência e as validações estão em [`static/README.md`](static/README.md).
+A convenção e as validações estão em [`static/README.md`](static/README.md).
 
 
 `show` mostra a configuração resolvida sem ler credenciais, `--dry-run` imprime os

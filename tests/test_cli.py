@@ -74,7 +74,7 @@ class NewApplicationTests(unittest.TestCase):
                                  (MODULE.ASSETS / "starter-icon.png").read_bytes())
                 self.assertTrue((app / "scripts/package.py").is_file())
                 self.assertTrue((app / "static/README.md").is_file())
-                self.assertTrue((app / "static/windows/bases.toml").is_file())
+                self.assertNotIn("bases.toml", (app / "static/README.md").read_text())
                 self.assertIn("--refresh-app", (app / "static/README.md").read_text())
                 self.assertIn("static/windows/*/", (app / ".gitignore").read_text())
                 readme = (app / "README.md").read_text()
