@@ -69,6 +69,22 @@ Antes de alterar código, identifique o arquivo, versão, processo e projeto que
 
 Reproduza ou rastreie o cenário descrito, inclusive a sequência de cliques, entrada, estado salvo e saída. Busque a causa no caminho completo antes de modificar a primeira função suspeita. Quando o usuário informa que uma correção não funcionou, trate a observação como evidência nova: confira a versão efetivamente carregada, caches, artefatos publicados e outros pontos do mesmo fluxo antes de afirmar que o defeito persiste no código.
 
+Em toda tarefa, formule perguntas concretas sobre o comportamento do
+**projeto em uso**, antes de implementar e novamente antes de concluir. Qual é
+o resultado esperado no domínio, quem o consome e quais pressupostos precisam
+continuar verdadeiros? Não se limite ao caso exibido na tela ou ao dado de
+exemplo: de onde vêm os dados no consumidor? O que acontece com uma coleção
+vazia, com um item ou com muitos, quando o texto quebra em mais linhas ou uma
+condição muda? Os elementos seguintes
+se deslocam, permanecem em posição fixa, paginam, se sobrepõem ou causam erro?
+A prévia, o arquivo salvo e a execução na aplicação cliente seguem a mesma regra?
+Rastreie essas respostas no código e valide ao menos os cenários que podem mudar
+o resultado prometido. Por exemplo, uma tabela que aceita N linhas exige conferir
+onde o conteúdo abaixo será desenhado quando N variar. Se o projeto não sustenta
+um desses cenários, corrija-o quando fizer parte da tarefa ou exponha a limitação
+com precisão antes de declarar a entrega concluída. São perguntas de investigação
+do agente; só leve ao usuário uma decisão de domínio que realmente dependa dele.
+
 ## Implementar no lugar certo
 
 Em projetos com Java 25 ou posterior, o método de entrada `main` não precisa ser `public`; omita esse modificador quando não houver exigência externa de API ou compatibilidade. Omita também `String[] args` quando não for usado. Se os argumentos forem encaminhados ao framework ou necessários ao comportamento da aplicação, mantenha-os; em projetos com Java anterior, preserve as exigências da versão suportada.
@@ -140,6 +156,8 @@ Antes de considerar uma entrega concluída, pergunte a si mesmo:
 4. Existe uma solução mais limpa, elegante ou profissional?
 5. O usuário precisará corrigir algo que eu poderia ter identificado sozinho?
 6. Eu consideraria este resultado adequado para publicação ou produção?
+7. Quais dados reais ou variações podem mudar o tamanho, a ordem ou a posição do
+   conteúdo, e o consumidor continuará produzindo o resultado esperado?
 
 ## Tornar o recurso utilizável e entregar
 
