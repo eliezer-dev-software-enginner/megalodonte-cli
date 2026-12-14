@@ -249,6 +249,7 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertIn("JAVA_HOME", skill.read_text())
                 self.assertIn("ANDROID_HOME", skill.read_text())
                 self.assertIn("name: criterioso", general.read_text())
+                self.assertIn("formule perguntas concretas", general.read_text())
                 self.assertIn("README principal em inglês", general.read_text())
                 self.assertIn("skills/megalodonte-native-ui/SKILL.md", (app / "AGENTS.md").read_text())
                 self.assertIn("skills/criterioso/SKILL.md", (app / "AGENTS.md").read_text())
@@ -263,6 +264,7 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertIn("name: megalodonte-native-ui", skill.read_text())
                 self.assertIn("ErrorReporter.register", skill.read_text())
                 self.assertIn("name: criterioso", general.read_text())
+                self.assertIn("formule perguntas concretas", general.read_text())
                 self.assertIn("README principal em inglês", general.read_text())
                 self.assertEqual((app / "AGENTS.md").read_text().count("skills/criterioso/SKILL.md"), 1)
                 codex_home = root / f"codex-{platform}"
