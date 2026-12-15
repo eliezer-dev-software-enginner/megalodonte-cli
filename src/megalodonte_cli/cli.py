@@ -926,7 +926,13 @@ Android Studio's Gradle JDK as 17. Then run:
 The APK is `app/build/outputs/apk/debug/app-debug.apk`. Open this directory in
 Android Studio to run on a compatible device or emulator. If its editor shows
 an import or constructor error while Gradle builds successfully, use **Sync
-Project with Gradle Files** to refresh the local framework modules.{SKILL_README}''')
+Project with Gradle Files** to refresh the local framework modules.
+
+To build, install, and launch on an authorized USB device, then repeat after
+source changes, run `megalodonte dev --android-hot` from this directory. If
+several ADB devices are connected, add `--device SERIAL`. Configure the Android
+SDK through `ANDROID_HOME` or `sdk.dir` in `local.properties`; install its
+platform tools and build tools. Press Ctrl+C to stop watching.{SKILL_README}''')
 
         write_skill_guidance(root, "android")
 

@@ -315,7 +315,7 @@ class DevelopmentSession:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Watch and run a Megalodonte desktop or Android project')
     parser.add_argument('--project', type=Path, default=Path.cwd())
     parser.add_argument('--offline', action='store_true')
     restart = parser.add_mutually_exclusive_group()
@@ -327,6 +327,9 @@ def main(argv: list[str] | None = None) -> int:
                          help='Keep the old application active when a structural/dependency change needs a restart')
     parser.add_argument('--native-host', action='store_true',
                         help='Experimental persistent-window host; requires the NativeWorker Java API')
+    parser.add_argument('--android-hot', action='store_true',
+                        help='Build, install, and launch Android debug APKs on a connected device')
+    parser.add_argument('--device', help='ADB serial to use with --android-hot when several devices are connected')
     parser.add_argument('--worker-main', help='Java entry class implementing the experimental NativeWorker protocol')
     parser.add_argument('--debounce', type=float, default=.6, help='Quiet seconds before compiling (default .6)')
     args = parser.parse_args(argv)
@@ -336,8 +339,22 @@ def main(argv: list[str] | None = None) -> int:
         parser.error('--native-host and --worker-main must be used together')
     if args.native_host and args.restart_on_incompatible is True:
         parser.error('--native-host never restarts the window host; omit --restart-on-incompatible')
+    if args.android_hot and (args.native_host or args.worker_main):
+        parser.error('--android-hot cannot be combined with --native-host or --worker-main')
+    if args.android_hot and args.restart_on_incompatible is not None:
+        parser.error('--android-hot does not use the desktop restart options')
+    if args.device and not args.android_hot:
+        parser.error('--device requires --android-hot')
     automatic_restart = restart_policy(args.native_host, args.restart_on_incompatible)
     try:
+        if args.android_hot:
+            from .android_dev import AndroidDevelopmentSession
+            try:
+                return AndroidDevelopmentSession(args.project, args.offline, args.device).run(args.debounce)
+            except KeyboardInterrupt:
+                print()
+                live('Android session stopped.')
+                return 0
         with tempfile.TemporaryDirectory(prefix='megalodonte-live-') as directory:
             if args.native_host:
                 from .native_dev import NativeDevelopmentSession
@@ -352,6 +369,6 @@ def main(argv: list[str] | None = None) -> int:
         print()
         live('Session stopped.')
         return 0
-    except (OSError, ValueError, RuntimeError) as error:
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
         live(str(error), 'error', sys.stderr)
         return 1
