@@ -339,11 +339,17 @@ done by the separate
 Python library, which reads the generated `packaging.toml` and drives `jdeps`,
 `jlink` and `jpackage`.
 
-Install it once in the Python interpreter that runs the build script:
+Inside the `megalodonte-world` workspace, the generated adapter loads the library
+from `framework/megalodonte-packaging/src` and needs no installation. Elsewhere,
+point `MEGALODONTE_PACKAGING_HOME` at a checkout or install the command once with
+pipx:
 
 ```sh
-python -m pip install -e /path/to/megalodonte-packaging
+pipx install --editable /path/to/megalodonte-packaging
 ```
+
+Do not use `python -m pip install` with the system Python: on Debian and Ubuntu
+it fails with `externally-managed-environment`.
 
 Every generated desktop project contains `scripts/package.py`, a thin adapter
 that loads that library. From the project root:

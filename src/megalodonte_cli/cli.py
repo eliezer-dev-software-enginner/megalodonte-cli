@@ -589,17 +589,18 @@ Os instaladores não são gerados pelo Gradle nem pelo CLI: AppImage, DEB, MSI e
 vêm da biblioteca separada
 [`megalodonte-packaging`](https://github.com/eliezer-dev-software-enginner/megalodonte-packaging#readme),
 que lê o `packaging.toml` deste projeto e executa `jdeps`, `jlink` e `jpackage`.
-Instale-a uma vez no Python usado no build:
+Dentro do workspace `megalodonte-world`, o `scripts/package.py` carrega a biblioteca
+de `framework/megalodonte-packaging/src` e não exige instalação. Fora dele, aponte
+`MEGALODONTE_PACKAGING_HOME` para o checkout ou instale o comando uma vez com pipx:
 
 
 ```sh
-python -m pip install -e /caminho/para/megalodonte-packaging
+pipx install --editable /caminho/para/megalodonte-packaging
 ```
 
 
-O `scripts/package.py` também carrega a biblioteca de um checkout vizinho em
-`framework/megalodonte-packaging/src` ou do diretório em `MEGALODONTE_PACKAGING_HOME`,
-então projetos dentro do workspace dispensam a instalação global. Na raiz do projeto:
+Não use `python -m pip install` no Python do sistema: no Debian e no Ubuntu ele
+falha com `externally-managed-environment`. Na raiz do projeto:
 
 
 ```sh
