@@ -1,13 +1,56 @@
 import tempfile
 import unittest
+import os
 from pathlib import Path
 from unittest.mock import patch, Mock, call
 import zipfile
 
-from megalodonte_cli import dev
+from megalodonte_cli import android_dev, dev
 
 
 class LiveReloadTests(unittest.TestCase):
+    def test_android_deploy_builds_installs_and_launches_final_apk(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'app').mkdir()
+            (root / 'gradlew').touch()
+            apk = root / 'app/build/outputs/apk/debug/app-debug.apk'
+            apk.parent.mkdir(parents=True)
+            apk.touch()
+            sdk = root / 'sdk'
+            (sdk / 'platform-tools').mkdir(parents=True)
+            (sdk / 'platform-tools/adb').touch()
+            (sdk / 'build-tools/35.0.0').mkdir(parents=True)
+            (sdk / 'build-tools/35.0.0/aapt').touch()
+            (root / 'local.properties').write_text(f'sdk.dir={sdk}\n')
+            commands = []
+
+            def run(command, **kwargs):
+                commands.append(command)
+                if command[1:3] == ['dump', 'badging']:
+                    return Mock(returncode=0, stdout=("package: name='example.app'\n"
+                                                    "launchable-activity: name='example.app.MainActivity'\n"))
+                if command[1:] == ['devices']:
+                    return Mock(returncode=0, stdout='List of devices attached\nUSB123\tdevice\n')
+                return Mock(returncode=0)
+
+            with patch.dict(os.environ, {'ANDROID_HOME': '', 'ANDROID_SDK_ROOT': ''}), \
+                 patch.object(android_dev.subprocess, 'run', side_effect=run):
+                self.assertTrue(android_dev.AndroidDevelopmentSession(root, False, None).deploy())
+            self.assertEqual(['bash', str(root / 'gradlew'), ':app:assembleDebug', '--console=plain'], commands[0])
+            self.assertEqual([str(sdk / 'platform-tools/adb'), '-s', 'USB123', 'install', '-r', str(apk)], commands[3])
+            self.assertEqual([str(sdk / 'platform-tools/adb'), '-s', 'USB123', 'shell', 'am', 'start', '-n',
+                              'example.app/example.app.MainActivity'], commands[4])
+
+    def test_android_device_selection_requires_an_authorized_unambiguous_device(self):
+        with patch.object(android_dev.subprocess, 'run', return_value=Mock(
+                stdout='List of devices attached\nUSB1\tdevice\nUSB2\tdevice\nUSB3\tunauthorized\n')):
+            with self.assertRaisesRegex(ValueError, '--device SERIAL'):
+                android_dev.device_serial(Path('adb'), None)
+            self.assertEqual('USB2', android_dev.device_serial(Path('adb'), 'USB2'))
+            with self.assertRaisesRegex(ValueError, 'not connected and authorized'):
+                android_dev.device_serial(Path('adb'), 'USB3')
+
     def test_regular_dev_restarts_incompatible_generations_by_default(self):
         self.assertTrue(dev.restart_policy(False, None))
         self.assertFalse(dev.restart_policy(False, False))

@@ -95,9 +95,9 @@ novos não repitam a configuração defeituosa.
 
 Neste workspace, o `megalodonte-android` usa Gradle 8.13, que não inicia com o
 Java 25-ea configurado como padrão da máquina. Execute seus comandos Gradle com
-`JAVA_HOME=/home/eliezer/.jdks/openjdk-21.0.2` e use o SDK já instalado em
+`JAVA_HOME=/home/eliezer/.jdks/ms-21.0.9` e use o SDK já instalado em
 `ANDROID_HOME=/home/eliezer/Android/Sdk`, por exemplo
-`JAVA_HOME=/home/eliezer/.jdks/openjdk-21.0.2
+`JAVA_HOME=/home/eliezer/.jdks/ms-21.0.9
 ANDROID_HOME=/home/eliezer/Android/Sdk ./gradlew test publishToMavenLocal`.
 Use esse ambiente já na primeira tentativa; não rode antes com o Java padrão
 apenas para reproduzir a falha `25-ea` nem peça autorização alegando que a
@@ -106,6 +106,13 @@ leitura do SDK exige acesso externo. Se o sandbox bloquear o lock do cache em
 autorização é causada pelo cache global, não por `ANDROID_HOME`. Isso não amplia
 permissões: publicação local e demais mutações continuam seguindo a autorização
 do trabalho atual.
+
+Em builds Gradle, cada pasta de código pertence a um único source set. Não repita
+o mesmo `java.srcDir(...)` em vários source sets, como fixtures compartilhadas
+por testes de clientes: o IntelliJ/Android Studio acusa "Duplicate content roots
+detected" e remove a pasta dos demais módulos. Compile o código comum uma vez em
+um source set próprio e acrescente `<sourceSet>.output` ao classpath dos que o
+usam; confirme que as tarefas que dependem dele continuam executando.
 
 No Android, `megalodonte.components.Switch` mantém o construtor desktop
 `Switch(String label, State<Boolean>)` e usa um `MaterialSwitch` nativo. Use-o

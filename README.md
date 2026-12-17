@@ -339,11 +339,17 @@ done by the separate
 Python library, which reads the generated `packaging.toml` and drives `jdeps`,
 `jlink` and `jpackage`.
 
-Install it once in the Python interpreter that runs the build script:
+Inside the `megalodonte-world` workspace, the generated adapter loads the library
+from `framework/megalodonte-packaging/src` and needs no installation. Elsewhere,
+point `MEGALODONTE_PACKAGING_HOME` at a checkout or install the command once with
+pipx:
 
 ```sh
-python -m pip install -e /path/to/megalodonte-packaging
+pipx install --editable /path/to/megalodonte-packaging
 ```
+
+Do not use `python -m pip install` with the system Python: on Debian and Ubuntu
+it fails with `externally-managed-environment`.
 
 Every generated desktop project contains `scripts/package.py`, a thin adapter
 that loads that library. From the project root:
@@ -470,6 +476,15 @@ register the new app in `workspace.toml`. This does not change dependency
 resolution; combine it with `--mavenLocal` when local artifacts are desired.
 
 ## Android projects
+
+From a generated Android project, run `megalodonte dev --android-hot` to build
+the debug APK, install it on a connected and authorized USB device, and launch
+its launcher Activity. The command watches project sources and Gradle inputs;
+after a change it rebuilds and redeploys the APK. Use `--device SERIAL` when
+more than one ADB device is connected. Press Ctrl+C to stop watching. The
+Android SDK must be configured through `ANDROID_HOME` or `local.properties`
+(`sdk.dir`), and its platform tools and build tools must be installed. Each
+deployment relaunches the Activity; it does not preserve in-memory UI state.
 
 Android projects target API 35 and default to a minimum of API 35. For older TV boxes, pass `--min-sdk 25` (Android 7.1). The bridge handles legacy system insets and the generated app enables Java library desugaring and AndroidX in `gradle.properties`, which is required by the Material input renderer. They compile Java 17 source and use AGP 8.12.0 with Gradle 8.13. Install JDK 17 and Android SDK Platform 35, and configure Android Studio's Gradle JDK as 17. Native screens use the same reactive state, `ListState`/`Column.items(...)` lists and `UI.runOnUi` main-thread helper as the desktop; the [Android client API](https://github.com/eliezer-dev-software-enginner/megalodonte-android/blob/main/docs/CLIENT_API.md) documents their platform behavior. Generated Android projects resolve the bridge, base, core and theme artifacts from JitPack by default. From the generated project, run:
 

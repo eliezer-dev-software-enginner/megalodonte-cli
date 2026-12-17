@@ -2,6 +2,8 @@
 """Thin command adapter; the packaging implementation lives in the shared library."""
 from pathlib import Path
 import os
+import shutil
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,7 +26,14 @@ def load_shared_library():
     except ModuleNotFoundError as error:
         if error.name != "megalodonte_packaging":
             raise
-        raise SystemExit("Install the shared library: python -m pip install -e PATH/TO/megalodonte-packaging") from None
+        # pipx installs the library in its own environment, which this Python
+        # cannot import; run the command it put on PATH instead.
+        command = shutil.which("megalodonte-package")
+        if command is None:
+            raise SystemExit("megalodonte-packaging not found. Install it with "
+                             "`pipx install --editable PATH/TO/megalodonte-packaging` "
+                             "or set MEGALODONTE_PACKAGING_HOME to its checkout.") from None
+        return lambda arguments: subprocess.run([command, *arguments]).returncode
     return cli
 
 

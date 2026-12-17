@@ -80,7 +80,7 @@ class NewApplicationTests(unittest.TestCase):
                 readme = (app / "README.md").read_text()
                 self.assertIn("## Executar", readme)
                 self.assertIn("## Releasing", readme)
-                self.assertIn("python -m pip install -e /caminho/para/megalodonte-packaging", readme)
+                self.assertIn("pipx install --editable /caminho/para/megalodonte-packaging", readme)
                 self.assertIn("python3 scripts/package.py build appimage --run", readme)
                 self.assertIn("python3 scripts/package.py build msix", readme)
                 self.assertIn("--refresh-app", readme)
