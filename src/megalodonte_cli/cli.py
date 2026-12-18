@@ -824,7 +824,7 @@ tasks.named("check") {{ dependsOn(verifyAndroidDependencies) }}''')
 
     <application android:label="{xml_title}" android:icon="@drawable/ic_megalodonte"
 
-        android:theme="@android:style/Theme.Material.Light.NoActionBar" android:supportsRtl="true">
+        android:theme="@style/Theme.App" android:supportsRtl="true">
 
         <activity android:name="{package}.MainActivity" android:exported="true">
 
@@ -840,6 +840,19 @@ tasks.named("check") {{ dependsOn(verifyAndroidDependencies) }}''')
 
     </application>
 </manifest>''')
+
+        # Light window theme with dark status and navigation bar icons: on Android 15 the bars sit
+        # over the white window background, where the default light icons would disappear.
+        write(root / "app/src/main/res/values/themes.xml", '''<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light window without an action bar; the status bar and navigation bar icons are dark
+         so they show over the white background. -->
+    <style name="Theme.App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+    </style>
+</resources>''')
 
         (root / "app/src/main/res/drawable").mkdir(parents=True, exist_ok=True)
 
