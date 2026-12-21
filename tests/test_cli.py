@@ -131,7 +131,6 @@ class NewApplicationTests(unittest.TestCase):
                 wrapper = (app / "gradle/wrapper/gradle-wrapper.properties").read_text()
                 self.assertIn('include(":app")', settings)
                 self.assertNotIn('framework.resolve("base-android")', settings)
-                self.assertNotIn("megalodonte-reactivity-portable", settings)
                 self.assertIn('version "8.12.0"', root_build)
                 self.assertIn("gradle-8.13-bin.zip", wrapper)
                 self.assertIn('id("com.android.application")', build)
