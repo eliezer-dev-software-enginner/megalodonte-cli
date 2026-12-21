@@ -130,7 +130,23 @@ Em toda mudança de software, atualize proativamente a documentação pertinente
 
 ## Licença
 
-Todo projeto em que Eliezer estiver trabalhando deve incluir licença MIT. O arquivo `LICENSE` deve conter o texto MIT com copyright atribuído a Eliezer e referência ao GitHub `https://github.com/eliezer-dev-software-enginner` para reconhecimento. O README deve declarar a licença MIT e apontar para o arquivo `LICENSE`. Ao criar um projeto novo ou atualizar a documentação de licença de um projeto existente, aplique essa regra, preservando compatibilidade apenas quando houver uma licença diferente já estabelecida e explicitamente confirmada pelo usuário.
+A licença depende do tipo de projeto em que Eliezer estiver trabalhando:
+
+- **Bibliotecas** (frameworks, componentes, utilitários consumidos por outros
+  projetos) usam licença MIT. O arquivo `LICENSE` deve conter o texto MIT com
+  copyright atribuído a Eliezer e referência ao GitHub
+  `https://github.com/eliezer-dev-software-enginner` para reconhecimento. O
+  README deve declarar a licença MIT e apontar para o arquivo `LICENSE`.
+- **Aplicativos finais** (aplicativos com interface, backends, bots e afins)
+  são proprietários e não usam MIT. Eles levam o aviso de propriedade intelectual
+  de Eliezer no arquivo `PROPRIEDADE_INTELECTUAL.md`, na raiz, e a mesma seção no
+  fim do README, com os títulos um nível abaixo. O texto oficial é o asset
+  `legal/PROPRIEDADE_INTELECTUAL.md` do megalodonte-cli, que os aplicativos
+  gerados pelo CLI já recebem. Copie esse texto sem alterá-lo, mudando apenas o
+  ano do copyright para o ano de criação do aplicativo, e não deixe um `LICENSE`
+  MIT ao lado dele.
+
+Ao criar um projeto novo ou atualizar a documentação de licença de um projeto existente, aplique essa regra, preservando compatibilidade apenas quando houver uma licença diferente já estabelecida e explicitamente confirmada pelo usuário. Um fork de projeto de terceiros mantém a licença original.
 
 Se o projeto mantiver uma estimativa de progresso, revise-a em cada iteração conforme os critérios documentados; não aumente o percentual só pela quantidade de código ou de operações adicionadas. Corrija também trechos antigos do TODO e do contexto que passem a contradizer o estado implementado.
 

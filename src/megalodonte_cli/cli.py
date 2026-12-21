@@ -4,6 +4,7 @@ from __future__ import annotations
 
 
 import argparse
+from datetime import date
 from importlib.resources import files
 import json
 import os
@@ -118,6 +119,45 @@ def install_skills(project: Path, codex_home: Path | None = None,
         destination.symlink_to(source, target_is_directory=True)
 
     return links
+
+
+INTELLECTUAL_PROPERTY_FILE = "PROPRIEDADE_INTELECTUAL.md"
+
+
+def intellectual_property_notice(year: int | None = None) -> str:
+
+    """Return the author's intellectual property notice for a generated application.
+
+    The text is the asset ``legal/PROPRIEDADE_INTELECTUAL.md``; only the copyright
+    year changes, to the year the project is created (for example ``© 2027`` for a
+    project generated in 2027). Libraries keep the MIT license; this notice is for
+    final applications only.
+
+    :param year: copyright year; ``None`` uses the current year
+    :return: the notice as Markdown, starting with its level-1 title
+    """
+
+    text = ASSETS.joinpath("legal", INTELLECTUAL_PROPERTY_FILE).read_text(encoding="utf-8")
+    return text.replace("© 2026 ", f"© {year or date.today().year} ", 1)
+
+
+def write_intellectual_property(root: Path) -> None:
+
+    """Add the intellectual property notice to a generated application.
+
+    Writes ``PROPRIEDADE_INTELECTUAL.md`` at the project root and appends the same
+    notice to the end of ``README.md`` with every heading one level lower, so the
+    notice's title becomes a section of the README ("# Aviso" turns into "## Aviso").
+
+    :param root: root folder of the generated project, which already has a README.md
+    """
+
+    notice = intellectual_property_notice()
+    write(root / INTELLECTUAL_PROPERTY_FILE, notice)
+    section = re.sub(r"^(#+) ", r"#\1 ", notice, flags=re.M)
+    readme = root / "README.md"
+    readme.write_text(readme.read_text(encoding="utf-8").rstrip() + "\n\n" + section.rstrip() + "\n",
+                      encoding="utf-8")
 
 
 def write_skill_guidance(root: Path, platform: str) -> None:
@@ -686,6 +726,7 @@ empacotado não precisa dessa variável: o runtime gerado já contém os módulo
 A tela inicial está em `src/main/`.{SKILL_README}''')
 
         write_skill_guidance(root, "desktop")
+        write_intellectual_property(root)
 
         for item in ("gradlew", "gradlew.bat"):
 
@@ -955,6 +996,7 @@ SDK through `ANDROID_HOME` or `sdk.dir` in `local.properties`; install its
 platform tools and build tools. Press Ctrl+C to stop watching.{SKILL_README}''')
 
         write_skill_guidance(root, "android")
+        write_intellectual_property(root)
 
         write(root / ".github/workflows/android.yml", '''name: Build Android APK
 on:
@@ -1146,6 +1188,7 @@ at a time. Edit `src/main/java/{package_path}/HomeScreen.java`, rebuild, and
 upload the new ZIP to see changes.{SKILL_README}''')
 
         write_skill_guidance(root, "roku")
+        write_intellectual_property(root)
 
         write(root / ".gitignore", ".gradle/\nbuild/\n.idea/\n*.iml")
 

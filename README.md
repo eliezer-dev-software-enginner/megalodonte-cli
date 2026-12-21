@@ -333,6 +333,12 @@ cd my-app
 ./gradlew run
 ```
 
+Generated applications are proprietary to their author. Every desktop, Android,
+and Roku project gets `PROPRIEDADE_INTELECTUAL.md` with the author's intellectual
+property notice, in Portuguese, and the same notice at the end of its README, with
+the copyright year of its creation. Generated applications do not include an MIT
+`LICENSE`; the CLI itself and the Megalodonte libraries remain MIT-licensed.
+
 ## Releasing
 
 `megalodonte` creates and runs projects; it does not build installers. That is
