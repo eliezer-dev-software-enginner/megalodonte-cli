@@ -17,22 +17,29 @@ The first release order is:
 2. `megalodonte-theme` and `megalodonte-base`;
 3. `megalodonte-components`, `megalodonte-reactivity`, and
    `megalodonte-router`;
-4. `megalodonte-reactivity-portable`;
-5. `megalodonte-android` and `megalodonte-roku`.
-6. `pack-utilities`;
-7. `disgust-components` after every Megalodonte and Pack Utilities version it
+4. `megalodonte-android` and `megalodonte-roku`;
+5. `pack-utilities`;
+6. `disgust-components` after every Megalodonte and Pack Utilities version it
    declares has built successfully.
 
 Before tagging `megalodonte-android`, update the independent checkout tags in
 its `jitpack.yml` when core, theme, or reactivity changes. Before releasing a
 desktop library, update any JitPack dependency declared in its Gradle build.
-Before tagging `megalodonte-reactivity-portable`, update the independently
-pinned reactivity tag in its `jitpack.yml`.
 `pack-utilities` publishes `pack-utilities` and `pack-formatters` from one tag.
 `disgust-components` publishes desktop components, icons, and Android modules
 from one tag, while each consumer may pin a different repository tag per module.
 After every release, update the corresponding CLI entry and generate a small
 consumer project to resolve the complete runtime classpath.
+
+The tests in `tests/test_jitpack_versions.py` check that every entry is a
+numeric tag, that only libraries listed in `JITPACK_UNRELEASED` keep the `0.0.0`
+placeholder, and that generated desktop, Android, and Roku builds use exactly
+the pinned versions. With network access, also confirm that JitPack serves every
+coordinate a generated project declares:
+
+```sh
+MEGALODONTE_ONLINE_TESTS=1 PYTHONPATH=src python3 -m unittest tests.test_jitpack_versions
+```
 
 `--mavenLocal` is intentionally separate. It uses `LOCAL_VERSIONS`, preserves
 the existing `megalodonte:*` coordinates, and never changes because a JitPack

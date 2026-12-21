@@ -130,7 +130,23 @@ Em toda mudança de software, atualize proativamente a documentação pertinente
 
 ## Licença
 
-Todo projeto em que Eliezer estiver trabalhando deve incluir licença MIT. O arquivo `LICENSE` deve conter o texto MIT com copyright atribuído a Eliezer e referência ao GitHub `https://github.com/eliezer-dev-software-enginner` para reconhecimento. O README deve declarar a licença MIT e apontar para o arquivo `LICENSE`. Ao criar um projeto novo ou atualizar a documentação de licença de um projeto existente, aplique essa regra, preservando compatibilidade apenas quando houver uma licença diferente já estabelecida e explicitamente confirmada pelo usuário.
+A licença depende do tipo de projeto em que Eliezer estiver trabalhando:
+
+- **Bibliotecas** (frameworks, componentes, utilitários consumidos por outros
+  projetos) usam licença MIT. O arquivo `LICENSE` deve conter o texto MIT com
+  copyright atribuído a Eliezer e referência ao GitHub
+  `https://github.com/eliezer-dev-software-enginner` para reconhecimento. O
+  README deve declarar a licença MIT e apontar para o arquivo `LICENSE`.
+- **Aplicativos finais** (aplicativos com interface, backends, bots e afins)
+  são proprietários e não usam MIT. Eles levam o aviso de propriedade intelectual
+  de Eliezer no arquivo `PROPRIEDADE_INTELECTUAL.md`, na raiz, e a mesma seção no
+  fim do README, com os títulos um nível abaixo. O texto oficial é o asset
+  `legal/PROPRIEDADE_INTELECTUAL.md` do megalodonte-cli, que os aplicativos
+  gerados pelo CLI já recebem. Copie esse texto sem alterá-lo, mudando apenas o
+  ano do copyright para o ano de criação do aplicativo, e não deixe um `LICENSE`
+  MIT ao lado dele.
+
+Ao criar um projeto novo ou atualizar a documentação de licença de um projeto existente, aplique essa regra, preservando compatibilidade apenas quando houver uma licença diferente já estabelecida e explicitamente confirmada pelo usuário. Um fork de projeto de terceiros mantém a licença original.
 
 Se o projeto mantiver uma estimativa de progresso, revise-a em cada iteração conforme os critérios documentados; não aumente o percentual só pela quantidade de código ou de operações adicionadas. Corrija também trechos antigos do TODO e do contexto que passem a contradizer o estado implementado.
 
@@ -186,6 +202,16 @@ Em qualquer projeto, o trabalho vai para a branch `dev`; só o usuário integra 
 - O push, quando permitido pelas regras de horário e autorização, é sempre
   `git push origin dev` (na primeira vez, `git push -u origin dev`). Nunca faça
   push, merge, rebase ou pull request com merge na `main`, nem `push --force`.
+- Depois de cada push na `dev` de um repositório do GitHub, abra um pull request
+  da `dev` para a `main` (ou a branch principal) com
+  `gh pr create --base main --head dev`, se ainda não houver um aberto
+  (`gh pr list --head dev --base main`). Se já houver, o push o atualiza; só
+  ajuste título e descrição quando o escopo mudar. O título resume o que a `dev`
+  leva; a descrição lista as mudanças e como foram validadas. Informe o link.
+  Não faça merge, não aprove, não ative auto-merge e não feche o PR: a
+  integração é do usuário. Se o `gh` não estiver instalado ou autenticado
+  (`gh auth status`), não peça nem use token: avise o usuário para executar
+  `gh auth login`.
 - Se encontrar commits locais na `main` ainda não enviados, não os envie para a
   `main`: leve-os para a `dev` e pergunte ao usuário antes de mexer na `main`
   local.
@@ -206,6 +232,74 @@ esses registros, sem exigir um painel de logs. Confira o fluxo de erro pelo
 clique real quando o ambiente gráfico estiver disponível.
 
 Quando documentar uma correção por código, inclua o trecho completo necessário para aplicá-la, com imports e a sequência relevante de inicialização, não apenas a declaração isolada. Identifique classes que representam exemplos e preserve as configurações existentes; distinga exemplos ilustrativos daqueles que funcionam diretamente em outro modo ou plataforma.
+
+### Publicar versões no JitPack
+
+Quando o usuário pedir novas versões de bibliotecas distribuídas pelo JitPack,
+trate o conjunto como uma cadeia de releases, não como tags avulsas. Uma tag nova
+só é útil se o build dela no JitPack passar e se os consumidores apontarem para
+ela.
+
+1. **Inventário.** Para cada repositório, confira a branch, se a `dev` local está
+   igual ao remoto, a última tag (`git tag --sort=-v:refname`), os commits
+   desde ela e como as tags anteriores foram criadas (`git cat-file -t <tag>`
+   diz se são leves ou anotadas; `git merge-base --is-ancestor <tag> origin/main`
+   diz se ficavam na `main`). Liste também as dependências fixadas para o
+   JitPack nos scripts de build (`com.github.<dono>:<repo>:<versão>`), os
+   clones fixados em `jitpack.yml` e as coordenadas citadas nos READMEs.
+2. **Versões.** Siga a numeração de cada repositório (normalmente o próximo
+   patch). Nunca mova nem reutilize uma tag já publicada: o JitPack guarda o
+   build de cada versão.
+3. **Dependências em cadeia.** Antes de criar a tag de um consumidor, atualize
+   nele as versões fixadas das bibliotecas que também ganharão tag nova e as
+   coordenadas do README. Faça um commit por repositório, por exemplo
+   `Prepare the 0.0.3 JitPack release`, e crie a tag nesse commit. Se o
+   consumidor continuar fixado na versão antiga, o build dele no JitPack pode
+   falhar por falta de uma API nova da dependência.
+4. **Onde a tag fica.** Se a tag for marcar um commit que só existe na `dev`,
+   e as anteriores ficavam na `main`, diga isso ao usuário e obtenha a
+   confirmação antes do push.
+5. **Ordem de envio.** Envie seguindo o grafo de dependências: primeiro as
+   bibliotecas sem dependências novas, depois as que dependem delas. Projetos
+   independentes entre si podem ir em paralelo. Para cada um, envie a `dev`,
+   depois a tag (`git push origin refs/tags/<tag>`), e confirme com
+   `git ls-remote --tags origin <tag>`.
+6. **Esperar o JitPack.** Depois do push, peça o artefato para disparar o build
+   e consulte o status até um resultado final. Só envie o consumidor quando todas
+   as dependências dele tiverem passado. Se um build falhar, leia o `build.log`,
+   interrompa a cadeia e corrija com um novo patch, sem mover a tag que falhou.
+7. **Conferência final.** Confirme que cada artefato consumido responde
+   (HTTP 200 no `.pom`) e que o `.pom` aponta para as versões novas das
+   dependências. Em repositório com vários módulos, a coordenada é
+   `com.github.<dono>.<repo>:<módulo>:<tag>`.
+
+Script usado para enviar e esperar um repositório (verifique antes o remoto e a
+branch):
+
+```bash
+# uso: release.sh <pasta do repo> <repo no GitHub> <tag>
+dir=$1; repo=$2; tag=$3; owner=<dono no GitHub>
+cd "$dir" || exit 2
+[ "$(git branch --show-current)" = dev ] || { echo "fora da dev"; exit 2; }
+git push origin dev && git push origin "refs/tags/$tag" || exit 3
+git ls-remote --tags origin "$tag" | grep -q . || { echo "tag ausente"; exit 3; }
+for i in $(seq 1 80); do
+  # Pedir o .pom dispara o build; a API informa o status.
+  curl -s -m 60 -o /dev/null "https://jitpack.io/com/github/$owner/$repo/$tag/$repo-$tag.pom"
+  st=$(curl -s -m 30 "https://jitpack.io/api/builds/com.github.$owner/$repo/$tag")
+  case "$st" in
+    *'"ok"'*) echo "JitPack ok: $repo $tag"; exit 0;;
+    *'"Error"'*|*'"error"'*)
+      curl -s "https://jitpack.io/com/github/$owner/$repo/$tag/build.log" | tail -60
+      exit 1;;
+  esac
+  sleep 15
+done
+echo "JitPack sem resultado: $st"; exit 4
+```
+
+Ao relatar, informe por repositório a tag, o commit, o resultado do JitPack e
+os artefatos conferidos.
 
 ### README público e documentação interna
 
