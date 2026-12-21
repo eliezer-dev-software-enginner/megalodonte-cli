@@ -120,6 +120,15 @@ fachada de logging com backend ou renderizador de terminal.
 
 Teste apenas o projeto alterado e o menor percurso que demonstra o requisito: entrada, ação, persistência, reabertura e resultado visível. Para prévia e exportação, confirme que ambas usam o mesmo estado. Para CLI, teste defaults, opções disponíveis e término de entrada multiline. Para integrações, valide o evento e o destino sem afirmar entrega quando só a chamada local foi testada. Respeite restrições do usuário, como não iniciar uma exportação demorada.
 
+Mantenha a validação proporcional ao risco e à dúvida real. Quando a causa já
+estiver identificada e uma checagem direta provar a correção, implemente o que
+falta e execute essa checagem; não amplie automaticamente a tarefa com baterias
+de testes, ferramentas, downloads ou infraestrutura que consumam mais tempo e
+contexto do que a própria mudança. Só aumente a investigação quando a evidência
+direta falhar, houver regressão plausível relevante ou o usuário pedir maior
+profundidade. Pare de testar quando já houver evidência suficiente para o
+requisito, sem repetir verificações equivalentes apenas para acumular confiança.
+
 Uma compilação bem-sucedida é evidência de compilação, não de comportamento. Quando o teste real não for possível, declare exatamente o que foi validado e o que resta. Não diga “tudo aparece”, “está funcionando” ou “foi entregue” sem verificar a instância, o projeto e o resultado correspondentes. Se houver falha, explique a causa encontrada e continue o trabalho autorizado em vez de encerrar com uma correção parcial.
 
 Confira se os testes relevantes realmente executaram: testes ignorados, abortados ou considerados atualizados não comprovam o comportamento. Quando a entrada do teste inclui arquivos externos que a ferramenta de build pode não rastrear, force a execução pertinente após modificá-los. Se faltar ambiente gráfico, preserve o teste e relate a limitação em vez de alegar validação visual; não crie capturas de tela sem pedido explícito.
