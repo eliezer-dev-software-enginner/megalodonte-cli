@@ -263,8 +263,10 @@ megalodonte local-app --mavenLocal
 
 Generated projects resolve Megalodonte libraries from JitPack by default, so
 users do not need to clone or publish the ecosystem locally. Each library has
-an independently pinned version in `JITPACK_VERSIONS`; the initial versions are
-`0.0.0`. Maintainers can increment one library without changing the others.
+an independently pinned version in `JITPACK_VERSIONS`, the latest tag that built
+on JitPack. Maintainers can increment one library without changing the others.
+`megalodonte-roku` has no release yet, so Roku projects keep the `0.0.0`
+placeholder until its first tag.
 Pass `--mavenLocal` only when developing against artifacts published locally;
 those coordinates and their independent versions live in `LOCAL_VERSIONS`.
 See [JitPack releases](docs/jitpack-releases.md) for release order and version

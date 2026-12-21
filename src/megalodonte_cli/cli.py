@@ -21,16 +21,22 @@ from xml.sax.saxutils import escape
 ASSETS = files("megalodonte_cli").joinpath("assets")
 JITPACK_OWNER = "eliezer-dev-software-enginner"
 # Each value is an immutable Git tag from that library's own repository.
-# Update only the released library after its tag builds successfully on JitPack.
+# Update only the released library after its tag builds successfully on JitPack;
+# tests/test_jitpack_versions.py checks the pins, and with
+# MEGALODONTE_ONLINE_TESTS=1 also that JitPack serves every generated coordinate.
+# The Android modules share one tag of the megalodonte-android repository.
 JITPACK_VERSIONS = {
-    "megalodonte-base": "0.0.0",
-    "megalodonte-base-android": "0.0.0",
-    "megalodonte-bridge-android": "0.0.0",
-    "megalodonte-components": "0.0.0",
-    "megalodonte-core": "0.0.0",
+    "megalodonte-base": "0.0.3",
+    "megalodonte-base-android": "0.0.2",
+    "megalodonte-bridge-android": "0.0.2",
+    "megalodonte-components": "0.0.5",
+    "megalodonte-core": "0.0.2",
+    # Not released yet: the megalodonte-roku repository has no tag.
     "megalodonte-roku": "0.0.0",
-    "megalodonte-theme": "0.0.0",
+    "megalodonte-theme": "0.0.1",
 }
+# Libraries still pinned to the 0.0.0 placeholder because they have no release.
+JITPACK_UNRELEASED = frozenset({"megalodonte-roku"})
 LOCAL_VERSIONS = {
     "megalodonte-base-android": "1.0.0-beta",
     "megalodonte-base-desktop": "1.0.0-beta",

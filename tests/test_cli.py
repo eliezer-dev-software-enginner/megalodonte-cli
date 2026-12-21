@@ -113,7 +113,8 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertIn(dependency, (app / "build.gradle.kts").read_text())
                 build = (app / "build.gradle.kts").read_text()
                 self.assertIn('maven { url = uri("https://jitpack.io") }', build)
-                self.assertIn("com.github.eliezer-dev-software-enginner:megalodonte-components:0.0.0", build)
+                self.assertIn("com.github.eliezer-dev-software-enginner:megalodonte-components:"
+                              + MODULE.JITPACK_VERSIONS["megalodonte-components"], build)
                 self.assertNotIn("mavenLocal()", build)
                 self.assertEqual((app / "src/main/resources/views/home.view.jsonc").exists(), mode == "jsonc")
             with self.assertRaises(FileExistsError):
@@ -134,7 +135,8 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertIn('version "8.12.0"', root_build)
                 self.assertIn("gradle-8.13-bin.zip", wrapper)
                 self.assertIn('id("com.android.application")', build)
-                self.assertIn("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-base-android:0.0.0", build)
+                self.assertIn("com.github.eliezer-dev-software-enginner.megalodonte-android:megalodonte-base-android:"
+                              + MODULE.JITPACK_VERSIONS["megalodonte-base-android"], build)
                 self.assertIn('maven { url = uri("https://jitpack.io") }', settings)
                 self.assertIn("android.useAndroidX=true", (app / "gradle.properties").read_text())
                 self.assertNotIn('implementation("org.openjfx', build)
@@ -207,7 +209,8 @@ class NewApplicationTests(unittest.TestCase):
             self.assertIn('Button.increment("Incrementar")', screen)
             self.assertIn('new Counter("Cliques", 0)', screen)
             self.assertIn("packageRoku", (app / "build.gradle.kts").read_text())
-            self.assertIn("com.github.eliezer-dev-software-enginner:megalodonte-roku:0.0.0",
+            self.assertIn("com.github.eliezer-dev-software-enginner:megalodonte-roku:"
+                          + MODULE.JITPACK_VERSIONS["megalodonte-roku"],
                           (app / "build.gradle.kts").read_text())
             self.assertNotIn("MEGALODONTE_ROKU_HOME", (app / ".github/workflows/roku.yml").read_text())
             self.assertNotIn("repository: eliezer-dev-software-enginner/megalodonte-roku",
