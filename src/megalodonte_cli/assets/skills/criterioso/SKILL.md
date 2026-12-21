@@ -202,6 +202,16 @@ Em qualquer projeto, o trabalho vai para a branch `dev`; só o usuário integra 
 - O push, quando permitido pelas regras de horário e autorização, é sempre
   `git push origin dev` (na primeira vez, `git push -u origin dev`). Nunca faça
   push, merge, rebase ou pull request com merge na `main`, nem `push --force`.
+- Depois de cada push na `dev` de um repositório do GitHub, abra um pull request
+  da `dev` para a `main` (ou a branch principal) com
+  `gh pr create --base main --head dev`, se ainda não houver um aberto
+  (`gh pr list --head dev --base main`). Se já houver, o push o atualiza; só
+  ajuste título e descrição quando o escopo mudar. O título resume o que a `dev`
+  leva; a descrição lista as mudanças e como foram validadas. Informe o link.
+  Não faça merge, não aprove, não ative auto-merge e não feche o PR: a
+  integração é do usuário. Se o `gh` não estiver instalado ou autenticado
+  (`gh auth status`), não peça nem use token: avise o usuário para executar
+  `gh auth login`.
 - Se encontrar commits locais na `main` ainda não enviados, não os envie para a
   `main`: leve-os para a `dev` e pergunte ao usuário antes de mexer na `main`
   local.
