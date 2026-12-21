@@ -146,6 +146,12 @@ class NewApplicationTests(unittest.TestCase):
                 self.assertEqual((app / "app/src/main/res/drawable/ic_megalodonte.png").read_bytes(),
                                  (MODULE.ASSETS / "starter-icon.png").read_bytes())
                 self.assertFalse((app / "app/src/main/res/drawable/ic_megalodonte.xml").exists())
+                manifest = (app / "app/src/main/AndroidManifest.xml").read_text()
+                themes = (app / "app/src/main/res/values/themes.xml").read_text()
+                self.assertIn('android:theme="@style/Theme.App"', manifest)
+                self.assertIn('parent="@android:style/Theme.Material.Light.NoActionBar"', themes)
+                self.assertIn('<item name="android:windowLightNavigationBar">true</item>', themes)
+                self.assertIn('<item name="android:windowLightStatusBar">true</item>', themes)
                 self.assertIn("docs/images/megalodonte-logo.png", (app / "README.md").read_text())
                 self.assertIn("docs/CLIENT_API.md", (app / "README.md").read_text())
                 if mode == "jsonc":
