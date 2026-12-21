@@ -27,10 +27,10 @@ JITPACK_OWNER = "eliezer-dev-software-enginner"
 # MEGALODONTE_ONLINE_TESTS=1 also that JitPack serves every generated coordinate.
 # The Android modules share one tag of the megalodonte-android repository.
 JITPACK_VERSIONS = {
-    "megalodonte-base": "0.0.3",
-    "megalodonte-base-android": "0.0.2",
-    "megalodonte-bridge-android": "0.0.2",
-    "megalodonte-components": "0.0.5",
+    "megalodonte-base": "0.0.4",
+    "megalodonte-base-android": "0.0.4",
+    "megalodonte-bridge-android": "0.0.4",
+    "megalodonte-components": "0.0.6",
     "megalodonte-core": "0.0.2",
     # Not released yet: the megalodonte-roku repository has no tag.
     "megalodonte-roku": "0.0.0",
