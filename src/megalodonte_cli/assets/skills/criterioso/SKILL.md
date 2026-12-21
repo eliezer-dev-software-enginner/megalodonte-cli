@@ -207,6 +207,74 @@ clique real quando o ambiente gráfico estiver disponível.
 
 Quando documentar uma correção por código, inclua o trecho completo necessário para aplicá-la, com imports e a sequência relevante de inicialização, não apenas a declaração isolada. Identifique classes que representam exemplos e preserve as configurações existentes; distinga exemplos ilustrativos daqueles que funcionam diretamente em outro modo ou plataforma.
 
+### Publicar versões no JitPack
+
+Quando o usuário pedir novas versões de bibliotecas distribuídas pelo JitPack,
+trate o conjunto como uma cadeia de releases, não como tags avulsas. Uma tag nova
+só é útil se o build dela no JitPack passar e se os consumidores apontarem para
+ela.
+
+1. **Inventário.** Para cada repositório, confira a branch, se a `dev` local está
+   igual ao remoto, a última tag (`git tag --sort=-v:refname`), os commits
+   desde ela e como as tags anteriores foram criadas (`git cat-file -t <tag>`
+   diz se são leves ou anotadas; `git merge-base --is-ancestor <tag> origin/main`
+   diz se ficavam na `main`). Liste também as dependências fixadas para o
+   JitPack nos scripts de build (`com.github.<dono>:<repo>:<versão>`), os
+   clones fixados em `jitpack.yml` e as coordenadas citadas nos READMEs.
+2. **Versões.** Siga a numeração de cada repositório (normalmente o próximo
+   patch). Nunca mova nem reutilize uma tag já publicada: o JitPack guarda o
+   build de cada versão.
+3. **Dependências em cadeia.** Antes de criar a tag de um consumidor, atualize
+   nele as versões fixadas das bibliotecas que também ganharão tag nova e as
+   coordenadas do README. Faça um commit por repositório, por exemplo
+   `Prepare the 0.0.3 JitPack release`, e crie a tag nesse commit. Se o
+   consumidor continuar fixado na versão antiga, o build dele no JitPack pode
+   falhar por falta de uma API nova da dependência.
+4. **Onde a tag fica.** Se a tag for marcar um commit que só existe na `dev`,
+   e as anteriores ficavam na `main`, diga isso ao usuário e obtenha a
+   confirmação antes do push.
+5. **Ordem de envio.** Envie seguindo o grafo de dependências: primeiro as
+   bibliotecas sem dependências novas, depois as que dependem delas. Projetos
+   independentes entre si podem ir em paralelo. Para cada um, envie a `dev`,
+   depois a tag (`git push origin refs/tags/<tag>`), e confirme com
+   `git ls-remote --tags origin <tag>`.
+6. **Esperar o JitPack.** Depois do push, peça o artefato para disparar o build
+   e consulte o status até um resultado final. Só envie o consumidor quando todas
+   as dependências dele tiverem passado. Se um build falhar, leia o `build.log`,
+   interrompa a cadeia e corrija com um novo patch, sem mover a tag que falhou.
+7. **Conferência final.** Confirme que cada artefato consumido responde
+   (HTTP 200 no `.pom`) e que o `.pom` aponta para as versões novas das
+   dependências. Em repositório com vários módulos, a coordenada é
+   `com.github.<dono>.<repo>:<módulo>:<tag>`.
+
+Script usado para enviar e esperar um repositório (verifique antes o remoto e a
+branch):
+
+```bash
+# uso: release.sh <pasta do repo> <repo no GitHub> <tag>
+dir=$1; repo=$2; tag=$3; owner=<dono no GitHub>
+cd "$dir" || exit 2
+[ "$(git branch --show-current)" = dev ] || { echo "fora da dev"; exit 2; }
+git push origin dev && git push origin "refs/tags/$tag" || exit 3
+git ls-remote --tags origin "$tag" | grep -q . || { echo "tag ausente"; exit 3; }
+for i in $(seq 1 80); do
+  # Pedir o .pom dispara o build; a API informa o status.
+  curl -s -m 60 -o /dev/null "https://jitpack.io/com/github/$owner/$repo/$tag/$repo-$tag.pom"
+  st=$(curl -s -m 30 "https://jitpack.io/api/builds/com.github.$owner/$repo/$tag")
+  case "$st" in
+    *'"ok"'*) echo "JitPack ok: $repo $tag"; exit 0;;
+    *'"Error"'*|*'"error"'*)
+      curl -s "https://jitpack.io/com/github/$owner/$repo/$tag/build.log" | tail -60
+      exit 1;;
+  esac
+  sleep 15
+done
+echo "JitPack sem resultado: $st"; exit 4
+```
+
+Ao relatar, informe por repositório a tag, o commit, o resultado do JitPack e
+os artefatos conferidos.
+
 ### README público e documentação interna
 
 Mantenha cada README coeso em um único idioma, sem alternar português e inglês no mesmo texto. Para bibliotecas, ferramentas e outros projetos voltados ao público, escreva o README principal em inglês; se houver versão bilíngue, apresente a versão completa em inglês primeiro e uma tradução equivalente em português, claramente separada e mantida em sincronia. Um aplicativo pessoal sem público externo pode ter README integralmente em português. Preserve nomes próprios, comandos e termos técnicos necessários. Siga uma escolha de idioma explicitamente solicitada pelo usuário para o projeto.
