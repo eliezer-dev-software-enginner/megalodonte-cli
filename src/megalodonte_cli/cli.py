@@ -28,8 +28,8 @@ JITPACK_OWNER = "eliezer-dev-software-enginner"
 # The Android modules share one tag of the megalodonte-android repository.
 JITPACK_VERSIONS = {
     "megalodonte-base": "0.0.4",
-    "megalodonte-base-android": "0.1.1",
-    "megalodonte-bridge-android": "0.1.1",
+    "megalodonte-base-android": "0.1.2",
+    "megalodonte-bridge-android": "0.1.2",
     "megalodonte-components": "0.0.6",
     "megalodonte-core": "0.0.2",
     # Not released yet: the megalodonte-roku repository has no tag.
