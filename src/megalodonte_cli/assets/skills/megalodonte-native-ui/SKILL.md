@@ -218,6 +218,27 @@ mantém o mesmo padrão entre desktop e Android.
 private final ListState<Categoria> categorias = ListState.ofEmpty();
 ```
 
+No desktop, use `AsyncImage` em vez de `Image` para toda imagem remota
+(`http:`/`https:`) ou pesada o bastante para atrasar a tela. `Image` carrega na
+thread que o cria e trava a interface até terminar; reserve-o para recursos
+locais leves, como logos e ícones do aplicativo.
+
+```java
+new AsyncImage(anuncio.imagemUrl(), new ImageProps().width(320).height(180));
+```
+
+- Defina `width` e `height`: o espaço fica vazio até a imagem chegar.
+- A URL é obrigatória; vazia ou nula lança `IllegalArgumentException`. Sem
+  imagem, mostre outro componente.
+- O cache dura até o aplicativo fechar e guarda também a falha: a mesma URL não
+  é baixada de novo. Se a imagem mudar, a URL precisa mudar.
+- A URL é fixa. Para trocar a imagem, recrie o componente por uma lista reativa.
+
+O `megalodonte-android` ainda não tem `AsyncImage`, e o `Image` dele só lê asset,
+arquivo local e drawable: uma URL lança `IllegalArgumentException`. Quando a tela
+precisar de imagem remota no Android, implemente o componente na biblioteca, em
+vez de baixar a imagem na tela.
+
 Não chame `getJavaFxNode()` em código de aplicativo, inclusive para estilo, foco, seleção, eventos, tamanho ou inserção de filhos. Não instancie `javafx.scene.control` nem `javafx.scene.layout` em telas. Se a API de um componente não expõe uma operação necessária, avalie a possibilidade de expressá-la com `State` ou `Props`; se faltar uma capacidade reutilizável, implemente-a na biblioteca e consuma a nova API. JavaFX permanece dentro das bibliotecas como detalhe de implementação.
 
 Em desktop, telas dedicadas de quiosque, mídia ou PDV que devam sempre ocupar o
