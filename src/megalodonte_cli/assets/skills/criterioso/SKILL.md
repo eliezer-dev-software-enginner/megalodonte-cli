@@ -257,10 +257,10 @@ ela.
    JitPack nos scripts de build (`com.github.<dono>:<repo>:<versão>`), os
    clones fixados em `jitpack.yml` e as coordenadas citadas nos READMEs.
 2. **Versões.** Siga a numeração de cada repositório (normalmente o próximo
-   patch). Cada número vai só até 9: quando o último é 9, suba o do meio e volte
-   o último a 0. Depois de `0.0.9` vem `0.1.0`, nunca `0.0.10`; depois de
-   `0.9.9`, `1.0.0`. Nunca mova nem reutilize uma tag já publicada: o JitPack
-   guarda o build de cada versão.
+   patch). Biblioteca ou aplicativo novo começa em `0.0.1`. Cada número vai só
+   até 9: quando o último é 9, suba o do meio e volte o último a 0. Depois de
+   `0.0.9` vem `0.1.0`, nunca `0.0.10`; depois de `0.9.9`, `1.0.0`. Nunca mova
+   nem reutilize uma tag já publicada: o JitPack guarda o build de cada versão.
 3. **Dependências em cadeia.** Antes de criar a tag de um consumidor, atualize
    nele as versões fixadas das bibliotecas que também ganharão tag nova e as
    coordenadas do README. Faça um commit por repositório, por exemplo
