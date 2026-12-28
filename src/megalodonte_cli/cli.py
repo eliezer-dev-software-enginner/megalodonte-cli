@@ -28,8 +28,8 @@ JITPACK_OWNER = "eliezer-dev-software-enginner"
 # The Android modules share one tag of the megalodonte-android repository.
 JITPACK_VERSIONS = {
     "megalodonte-base": "0.0.4",
-    "megalodonte-base-android": "0.0.7",
-    "megalodonte-bridge-android": "0.0.7",
+    "megalodonte-base-android": "0.1.0",
+    "megalodonte-bridge-android": "0.1.0",
     "megalodonte-components": "0.0.6",
     "megalodonte-core": "0.0.2",
     # Not released yet: the megalodonte-roku repository has no tag.
@@ -424,7 +424,7 @@ publisher = "CN=00000000-0000-0000-0000-000000000000"
 publisher_display_name = "Example Company"
 language = "pt-BR"''')
 
-        write(root / "gradle.properties", "appVersion=0.1.0")
+        write(root / "gradle.properties", "appVersion=0.0.1")
 
         write(root / ".gitignore", ".gradle/\nbuild/\ndist/\n.packaging/\n.idea/\n*.iml\nstatic/windows/*/")
 
@@ -827,7 +827,7 @@ android {{
 
         versionCode = 1
 
-        versionName = "0.1.0"
+        versionName = "0.0.1"
 
     }}
 
@@ -1091,7 +1091,7 @@ def create_roku(name: str, display_name: str, output_root: Path,
 
         write(root / "build.gradle.kts", f'''plugins {{ java }}
 group = "megalodonte.app"
-version = "0.1.0"
+version = "0.0.1"
 repositories {{ {repositories} }}
 java {{ toolchain {{ languageVersion.set(JavaLanguageVersion.of(25)) }} }}
 dependencies {{ implementation("{dependency}") }}

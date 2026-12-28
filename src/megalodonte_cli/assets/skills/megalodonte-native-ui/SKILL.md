@@ -156,6 +156,58 @@ private final State<String> nome = State.of("");
 
 Declare `State`, `ListState` e estados derivados como campos no topo da classe dona do estado, antes dos métodos. Não crie `State` dentro de `render()` ou de fábricas chamadas pela renderização: uma nova renderização perderia o valor e as inscrições. Se a tela acumular muitos estados, cálculos, carregamento ou ações, transfira essa lógica para uma `ViewModel`; a tela recebe a ViewModel e apenas descreve a árvore. Use binding e componentes reativos para mudanças de dados e coleções, em vez de alterar manualmente os filhos da árvore.
 
+Ao criar uma ViewModel:
+
+- Receba serviços e armazenamento pelo construtor e monte tudo na tabela de
+  rotas. Assim os testes trocam só o que é externo.
+- Não guarde componentes, `Context` de navegação nem chame o router. A ação
+  recebe um callback (`entrar(Runnable aoEntrar)`) ou devolve se deu certo
+  (`boolean salvar()`), e a tela decide para onde ir.
+- Represente a busca com um estado só, como
+  `enum Situacao { CARREGANDO, ERRO, PRONTO }`, e preencha a mensagem de erro
+  antes de mudar para `ERRO`. Vários booleanos permitem combinações impossíveis.
+- Faça rede e disco pesado fora da thread da interface (`Thread` no Android,
+  `Async.Run` ou `Scope` no desktop) e altere os estados com `UI.runOnUi(...)`,
+  nas duas plataformas.
+- Ignore um novo pedido enquanto o anterior não termina.
+- Descarte a resposta que chegar depois de a tela fechar: a tela chama
+  `encerrar()` em `onDestroy()`. No desktop, `Scope.cancel()` e
+  `Scope.isCancelled()` fazem esse papel.
+- Converta a falha numa mensagem para o usuário, sem senha, token nem URL que os
+  contenha.
+
+```java
+public void carregar() {
+    if (situacao.get() == Situacao.CARREGANDO) return;
+    situacao.set(Situacao.CARREGANDO);
+    new Thread(() -> {
+        try {
+            List<Filial> recebidas = servico.buscarFiliais();
+            publicar(() -> { filiais.set(recebidas); situacao.set(Situacao.PRONTO); });
+        } catch (IOException e) {
+            publicar(() -> { mensagemErro.set(motivo(e)); situacao.set(Situacao.ERRO); });
+        }
+    }, "busca-filiais").start();
+}
+
+public void encerrar() { encerrada = true; }
+
+private void publicar(Runnable mudanca) {
+    UI.runOnUi(() -> { if (!encerrada) mudanca.run(); });
+}
+```
+
+Uma tela só com navegação ou um ou dois estados de apresentação não precisa de
+ViewModel.
+
+Toda ViewModel com regra de negócio tem testes de integração dos seus métodos,
+com os serviços e o armazenamento de verdade e um servidor local no lugar do
+externo. No Android, use JUnit 4 com Robolectric e MockWebServer em
+`app/src/test`, que dispensam celular. Cubra sucesso, cada falha tratada, pedido
+repetido e resposta depois de fechar a tela. Espere a thread terminar em vez de
+usar uma pausa fixa, e use dados fictícios. O teste na tela fica para o visual e
+a navegação.
+
 Para coleções reativas, use sempre `ListState<T>` em vez de
 `State<List<T>>`. Inicialize coleções vazias com `ListState.ofEmpty()` e use
 `ListState.of(lista)` quando houver valores iniciais. Além de tornar explícita a
@@ -165,6 +217,27 @@ mantém o mesmo padrão entre desktop e Android.
 ```java
 private final ListState<Categoria> categorias = ListState.ofEmpty();
 ```
+
+No desktop, use `AsyncImage` em vez de `Image` para toda imagem remota
+(`http:`/`https:`) ou pesada o bastante para atrasar a tela. `Image` carrega na
+thread que o cria e trava a interface até terminar; reserve-o para recursos
+locais leves, como logos e ícones do aplicativo.
+
+```java
+new AsyncImage(anuncio.imagemUrl(), new ImageProps().width(320).height(180));
+```
+
+- Defina `width` e `height`: o espaço fica vazio até a imagem chegar.
+- A URL é obrigatória; vazia ou nula lança `IllegalArgumentException`. Sem
+  imagem, mostre outro componente.
+- O cache dura até o aplicativo fechar e guarda também a falha: a mesma URL não
+  é baixada de novo. Se a imagem mudar, a URL precisa mudar.
+- A URL é fixa. Para trocar a imagem, recrie o componente por uma lista reativa.
+
+O `megalodonte-android` ainda não tem `AsyncImage`, e o `Image` dele só lê asset,
+arquivo local e drawable: uma URL lança `IllegalArgumentException`. Quando a tela
+precisar de imagem remota no Android, implemente o componente na biblioteca, em
+vez de baixar a imagem na tela.
 
 Não chame `getJavaFxNode()` em código de aplicativo, inclusive para estilo, foco, seleção, eventos, tamanho ou inserção de filhos. Não instancie `javafx.scene.control` nem `javafx.scene.layout` em telas. Se a API de um componente não expõe uma operação necessária, avalie a possibilidade de expressá-la com `State` ou `Props`; se faltar uma capacidade reutilizável, implemente-a na biblioteca e consuma a nova API. JavaFX permanece dentro das bibliotecas como detalhe de implementação.
 

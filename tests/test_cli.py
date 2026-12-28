@@ -20,7 +20,7 @@ class NewApplicationTests(unittest.TestCase):
                 packaging = tomllib.loads((app / "packaging.toml").read_text())
                 self.assertEqual(packaging["app"]["name"], title)
                 self.assertNotIn("version", packaging["app"])
-                self.assertEqual((app / "gradle.properties").read_text(), "appVersion=0.1.0\n")
+                self.assertEqual((app / "gradle.properties").read_text(), "appVersion=0.0.1\n")
                 self.assertIn('version = providers.gradleProperty("appVersion").get()',
                               (app / "build.gradle.kts").read_text())
                 if mode == "native":
